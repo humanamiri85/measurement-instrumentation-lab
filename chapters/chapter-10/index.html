@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Least Squares Regression</title>
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: instructional, precise, calm — a lab-notebook plate
+   IDEA: a measurement-lab notebook page; every deviation is drawn as a real square
+   PICTURE: data points with deviation squares that shrink as the line reaches the optimum
+   COLOUR and TYPE: white, dark ink, carmine for error, prussian blue for the model; Literata + Inter
+   LAYOUT: section links, each section text + a large interactive figure */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mut:light-dark(#5a6070,#9aa1b2);--line:light-dark(#e3e6ec,#262b36);--soft:light-dark(#f4f6f9,#161a22);--car:light-dark(#c1121f,#ff5a66);--pru:light-dark(#0b4f8a,#6fb3ff);--carA:light-dark(#c1121f22,#ff5a6630)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.w{max-width:1180px;margin:auto}
+h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0 0 .5em}h2{font-size:clamp(26px,3.2vw,36px)}h3{font-size:19px;margin-top:1.4em}
+p{max-width:70ch}.mut{color:var(--mut)}.ltr{display:inline-block}
+.fig{position:relative;min-height:360px;background:var(--soft);border-radius:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.gr{stroke:var(--line)}.tk{fill:var(--mut);font:12px Inter,sans-serif}.al{fill:var(--ink);font:600 13px Inter,sans-serif}
+.pt{fill:var(--pru);stroke:var(--bg);stroke-width:2}.ln{stroke:var(--pru);stroke-width:2.5;fill:none}.ln2{stroke:var(--car);stroke-width:2.5;fill:none}.dash{stroke:var(--ink);stroke-width:2;stroke-dasharray:7 6;fill:none}
+.sq{fill:var(--carA);stroke:var(--car);stroke-width:1}.res{stroke:var(--car);stroke-width:1.5}
+button,.chip{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--pru);border-color:var(--pru);color:#fff}button:focus-visible,input:focus-visible{outline:3px solid var(--car);outline-offset:2px}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+table{border-collapse:collapse;font-size:15px}td,th{padding:6px 12px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{border-inline-start:4px solid var(--car);background:var(--soft);padding:12px 16px;border-radius:6px;margin:16px 0;max-width:80ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(180deg,var(--soft),var(--bg))}
+.hero h1{font-size:clamp(32px,4.6vw,52px)}
+.hero .fig{min-height:clamp(300px,42vw,440px);background:var(--bg);box-shadow:0 1px 0 var(--line),0 18px 40px -24px #0005}
+.sbox{position:absolute;top:12px;right:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:600 15px Inter,sans-serif}
+.sbox b{color:var(--car);font-variant-numeric:tabular-nums}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:15px}nav.scroll a:hover{background:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+</style>
+<header class="band hero"><div class="w two">
+  <div>
+    <p class="mut" style="margin:0"><a href="../../index.html" style="color:inherit">← Course home</a> · AEE203 · Chapter 10</p>
+    <h1>Least squares regression: the best line through noisy data</h1>
+    <p>Every measured point sits a little away from the true relationship. If we draw each deviation as a <b style="color:var(--car)">square</b>, the "best line" is the one that makes the <b>total area of these squares</b> as small as possible. That is exactly what "least squares" means.</p>
+    <p class="mut">The animation starts the line from a poor first guess and moves it to the least squares solution. Watch the value of \(S\) fall.</p>
+  </div>
+  <div class="fig" id="hero"><svg></svg><div class="sbox">S = <b id="heroS">–</b></div></div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#reg">Regression techniques</a><a href="#lin">Linear least squares</a><a href="#quad">Quadratic least squares</a><a href="#ex3">Example 10.3</a><a href="#ex4">Example 10.4</a><a href="#ex5">Example 10.5</a><a href="#quiz">Self-test</a>
+</nav>
+
+<style>
+.flow{display:grid;gap:10px;max-width:720px}
+.q{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.q .row{margin:8px 0 0}.out{border-color:var(--pru);background:var(--soft)}.out b{color:var(--pru)}
+</style>
+<section class="band" id="reg"><div class="w">
+  <h2>1. Regression techniques</h2>
+  <p>Regression means finding a mathematical relationship between measurements of two variables \(x\) and \(y\), so that \(y\) can be predicted from a measurement of \(x\). Regression is not a magic formula, though: the data must satisfy certain conditions. The textbook recommends that you <b>always sketch a graph of the data first</b>. It is the best way to spot suspicious points caused by human mistakes or instrument malfunction.</p>
+  <div class="two">
+    <div>
+      <h3>Conditions to check before regression</h3>
+      <p><b>Condition 1: size of the errors.</b> If any data point deviates from the fitted line by more than the <i>maximum possible error</i> of the measured variable (the sum of all systematic and random errors), regression cannot be applied. The only valid option is then to present the data as a <b>table</b>, used as an \(x\text{–}y\) lookup table.</p>
+      <p><b>Condition 2: random errors in one variable only.</b> Regression assumes that only one of the two variables has random errors. If both do (for example human height and weight), use <b>correlation analysis</b> instead.</p>
+      <p><b>Choosing the form of the relationship.</b> The simplest case is a straight line \(y=a+bx\). Physical laws usually suggest the right form: quadratic, polynomial, or a relationship that becomes linear after a <b>transformation</b>. For example,
+      \[y=a\,x^{c}\;\Rightarrow\;\log y=\log a+c\,\log x\]
+      so a plot of \(\log y\) against \(\log x\) is a straight line.</p>
+      <p><b>When no theory is available:</b> use trial and error. Fit a linear and a quadratic relationship and compare them with a confidence test. If the quadratic is better, try third order, and so on. The general form is
+      \[y=a_0+a_1x+a_2x^2+\dots+a_px^p\]</p>
+    </div>
+    <div>
+      <h3>Interactive decision chart</h3>
+      <p class="mut">Answer the questions to see which method fits.</p>
+      <div class="flow" id="flow"></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) 4.5em;gap:6px 12px;align-items:center;margin:12px 0}
+.ctl input[type=range]{width:100%;height:44px;accent-color:var(--pru)}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.big{font-size:20px;font-weight:600}.big b{color:var(--car);font-variant-numeric:tabular-nums}
+.steps .st{display:none}.steps .st.on{display:block;animation:fi .4s}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+</style>
+<section class="band" id="lin" style="background:var(--soft)"><div class="w">
+  <h2>2. Linear least squares regression</h2>
+  <p>Goal: find the constants \(a\) and \(b\) in \(y=a+bx\) that give the best fit to \(n\) measured pairs \((x_i,y_i)\). Use it when the relationship is known or suspected to be linear. For example, the deflection of a spring is proportional to the applied force, as long as the elastic limit is not exceeded.</p>
+  <div class="two">
+    <div>
+      <h3>Step-by-step derivation</h3>
+      <div class="steps" id="der">
+        <div class="st"><p><b>Step 1: deviation of each point.</b> Because of measurement errors, points fall above and below the line (Fig. 10.20 in the textbook):</p>\[d_i=y_i-(a+bx_i)\]</div>
+        <div class="st"><p><b>Step 2: objective function.</b> The best fit is the line that minimises the sum of squared deviations:</p>\[S=\sum_{i=1}^{n}d_i^2=\sum_{i=1}^{n}(y_i-a-bx_i)^2\]<p class="mut">Why squares? Positive and negative deviations cannot cancel each other, and \(S\) is differentiable with respect to \(a\) and \(b\).</p></div>
+        <div class="st"><p><b>Step 3: set the partial derivatives to zero.</b></p>\[\frac{\partial S}{\partial a}=\sum 2(y_i-a-bx_i)(-1)=0\qquad(10.5)\]\[\frac{\partial S}{\partial b}=\sum 2(y_i-a-bx_i)(-x_i)=0\qquad(10.6)\]</div>
+        <div class="st"><p><b>Step 4: the normal equations.</b></p>\[\sum y_i=n\hat a+\hat b\sum x_i\;\Rightarrow\;\hat a=\frac{\sum y_i-\hat b\sum x_i}{n}\qquad(10.7)\]\[\sum x_iy_i=\hat a\sum x_i+\hat b\sum x_i^2\qquad(10.8)\]</div>
+        <div class="st"><p><b>Step 5: substitute (10.7) into (10.8)</b> and use the means \(x_m,y_m\):</p>\[\hat b\Big[\sum x_i^2-n x_m^2\Big]=\sum x_iy_i-n x_my_m\]</div>
+        <div class="st"><p><b>Result: the least squares estimates.</b></p>\[\boxed{\hat b=\frac{\sum x_iy_i-n\,x_m y_m}{\sum x_i^2-n\,x_m^2}}\quad(10.9)\]\[\boxed{\hat a=y_m-\hat b\,x_m}\quad(10.10)\]<p>Key consequence: the least squares line always passes through the <b>centroid of the data</b> \((x_m,y_m)\).</p></div>
+      </div>
+      <div class="row"><button data-p="der">Previous step</button><button class="pri" data-n="der">Next step</button><span class="mut" id="der-c"></span></div>
+    </div>
+    <div>
+      <h3>Lab: adjust the line yourself</h3>
+      <p class="mut">Move the sliders to change \(a\) and \(b\) and watch how the total square area \(S\) changes. You can also drag the points with a mouse or finger.</p>
+      <div class="fig" id="pg"><svg></svg></div>
+      <div class="ctl"><label for="sa">Intercept a</label><input type="range" id="sa" min="-4" max="8" step="0.01"><output id="oa"></output>
+      <label for="sb">Slope b</label><input type="range" id="sb" min="-0.5" max="2.5" step="0.005"><output id="ob"></output></div>
+      <p class="big">Your S = <b id="pgS"></b> &nbsp;<span class="mut" style="font-size:16px">Smallest possible: <span id="pgMin"></span></span></p>
+      <div class="row"><button class="pri" id="pgFit">Go to the least squares line</button><button id="pgReset">Reset points</button><label class="row" style="margin:0"><input type="checkbox" id="pgSq" checked style="width:20px;height:20px"> Show squares</label></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="quad"><div class="w">
+  <h2>3. Quadratic least squares regression</h2>
+  <p>When theory says the relationship has the form \(y=a+bx+cx^2\), we repeat the same idea with three coefficients:</p>
+  <div class="two">
+    <div>
+      \[d_i=y_i-\left(a+bx_i+cx_i^2\right),\qquad S=\sum_{i=1}^{n}\left(y_i-a-bx_i-cx_i^2\right)^2\]
+      <p>Setting \(\partial S/\partial a\), \(\partial S/\partial b\) and \(\partial S/\partial c\) to zero gives three normal equations. The textbook leaves their solution to software such as MATLAB or LabVIEW; they are written out here for completeness:</p>
+      \[\begin{aligned}\textstyle\sum y_i&=na+b\textstyle\sum x_i+c\textstyle\sum x_i^2\\ \textstyle\sum x_iy_i&=a\textstyle\sum x_i+b\textstyle\sum x_i^2+c\textstyle\sum x_i^3\\ \textstyle\sum x_i^2y_i&=a\textstyle\sum x_i^2+b\textstyle\sum x_i^3+c\textstyle\sum x_i^4\end{aligned}\]
+      <p>For a polynomial of order \(p\), the same procedure gives \(p+1\) equations.</p>
+      <h3>Confidence test</h3>
+      <ol><li>Calculate \(S=\sum d_i^2\) for the fitted relationship (for example, linear).</li><li>Calculate \(S'\) for the next higher-order relationship (for example, quadratic).</li><li>If \(S'\) is <b>significantly</b> smaller than \(S\), the first relationship is wrong. Repeat until \(S'\) no longer drops significantly.</li></ol>
+      <div class="note">Note: in least squares fitting, adding a term can never increase \(S\), so in practice \(S'\le S\). The textbook's stopping rule "\(S'\ge S\)" should be read as "\(S'\) is no longer significantly smaller than \(S\)". In this figure a drop of more than 20% counts as significant. That threshold is only for the demonstration; a more rigorous test is the F-ratio test.</div>
+    </div>
+    <div>
+      <div class="row" id="qset"><button class="chip" aria-pressed="true" data-d="0">Example 10.3 data</button><button class="chip" aria-pressed="false" data-d="1">Curved data (made-up sample)</button></div>
+      <div class="fig" id="qf"><svg></svg></div>
+      <div class="row" id="qord"><span>Fit order:</span><button class="chip" data-p="1">1 linear</button><button class="chip" data-p="2">2 quadratic</button><button class="chip" data-p="3">3</button><button class="chip" data-p="4">4</button></div>
+      <div class="scroll"><table id="qt"></table></div>
+      <p id="qv" class="big" style="font-size:17px"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="ex3" style="background:var(--soft)"><div class="w">
+  <h2>4. Example 10.3: characteristic of a displacement sensor</h2>
+  <p>In an experiment to determine the characteristics of a displacement sensor with a voltage output, the output voltages below were recorded for a set of standard displacements. Fit a straight line using least squares regression and estimate the output voltage for a displacement of <b>4.5 cm</b>.</p>
+  <div class="two">
+    <div>
+      <div class="scroll"><table id="t3"></table></div>
+      <div class="steps" id="s3">
+        <div class="st"><p><b>Step 1: define the variables.</b> \(y\) = output voltage, \(x\) = displacement; model \(y=a+bx\). The displacements are standards, so random error is in the voltage only ✓</p></div>
+        <div class="st"><p><b>Step 2: means.</b> \(x_m=55/10=5.5\), \(y_m=114.7/10=11.47\)</p></div>
+        <div class="st"><p><b>Step 3: columns \(x_iy_i\) and \(x_i^2\)</b> are now shown in the table.</p></div>
+        <div class="st"><p><b>Step 4: sums.</b> \(n=10,\ \sum x_iy_i=801.0,\ \sum x_i^2=385\)</p></div>
+        <div class="st"><p><b>Step 5: coefficients.</b></p>\[\hat b=\frac{801.0-10(5.5)(11.47)}{385-10(5.5)^2}=\frac{170.15}{82.5}=2.062\]\[\hat a=11.47-2.062\times5.5=0.127\]<p>\(\Rightarrow\ y=0.127+2.062x\)</p></div>
+        <div class="st"><p><b>Step 6: prediction.</b> \(y(4.5)=0.127+2.062\times4.5\approx\) <b>9.41 V</b> (textbook: 9.40 V). Report the answer to three significant figures, the same accuracy as the measurements; more figures would be meaningless.</p>
+        <div class="note">Note: the textbook gives \(\hat b=2.067\) and \(\hat a=0.1033\). Using the textbook's own sums (801.0, 385, 5.5, 11.47) gives exactly \(\hat b=2.0624\) and \(\hat a=0.1267\). The difference is small and the prediction is about 9.4 V either way, so do not worry if your calculator gives the more exact values.</div></div>
+      </div>
+      <div class="row"><button data-p="s3">Previous step</button><button class="pri" data-n="s3">Next step</button><span class="mut" id="s3-c"></span></div>
+    </div>
+    <div><div class="fig" id="f3"><svg></svg></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="ex4"><div class="w">
+  <h2>5. Example 10.4: capacitor discharge, linearised with a logarithm</h2>
+  <p>Theory says that the voltage across a charged capacitor decays with time as \(V=K\,e^{-t/\tau}\). Estimate \(K\) and \(\tau\) from the measured data. The relationship is not linear, but taking the natural logarithm makes it linear:</p>
+  \[\ln V=\ln K-\frac{t}{\tau}\quad\Longrightarrow\quad y=a+bx,\qquad y=\ln V,\ a=\ln K,\ b=-\frac{1}{\tau},\ x=t\]
+  <div class="two">
+    <div>
+      <div class="row"><button class="chip" id="m0" aria-pressed="true">V against t</button><button class="chip" id="m1" aria-pressed="false">ln V against t</button><button class="pri" id="mPlay">Play transformation ▶</button></div>
+      <div class="fig" id="f4"><svg></svg></div>
+    </div>
+    <div>
+      <div class="scroll"><table id="t4"></table></div>
+      <p id="r4"></p>
+      <p class="mut">The textbook uses rounded values of \(\ln V\) and gets \(\sum x_iy_i=15.86\); with exact values it is 15.80. The textbook's final answer is \(K=8.58,\ \tau=3.32\). The small difference in \(K\) comes only from rounding \(a\) to 2.15.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="ex5" style="background:var(--soft)"><div class="w">
+  <h2>6. Example 10.5: height and weight of 33 students, when both variables have errors</h2>
+  <p>Here both height and weight fluctuate randomly, so regression alone is not enough. We fit two separate regression lines: \(y=a+bx\) (predicting weight from height by minimising <b>vertical</b> deviations) and \(x=c+dy\) (predicting height from weight by minimising <b>horizontal</b> deviations). The formulas for \(c\) and \(d\) are (10.9) and (10.10) with \(x\) and \(y\) swapped:</p>
+  \[\hat d=\frac{\sum x_iy_i-n x_my_m}{\sum y_i^2-n y_m^2},\qquad \hat c=x_m-\hat d\,y_m\]
+  <div class="two">
+    <div>
+      <div class="row"><button class="chip" id="r5v" aria-pressed="true">Vertical deviations (y on x)</button><button class="chip" id="r5h" aria-pressed="false">Horizontal deviations (x on y)</button></div>
+      <div class="fig" id="f5"><svg></svg></div>
+      <p class="mut">Blue line: \(y=a+bx\). Red line: \(x=c+dy\). Dashed line: the mid-line that bisects the angle between them (the textbook draws it by eye and finds a gradient of 123.4 kg/m). Both regression lines pass through the centroid of the data.</p>
+    </div>
+    <div>
+      <div class="scroll"><table id="t5"></table></div>
+      <h3>Correlation coefficient</h3>
+      \[F=\frac{\sum (x_i-x_m)(y_i-y_m)}{\sqrt{\sum (x_i-x_m)^2\,\sum (y_i-y_m)^2}}\qquad(10.11)\]
+      <p>\(|F|\) lies between 0 and 1. The usual criterion is that \(0.9\le|F|\le1\) indicates a straight-line relationship. Here \(F=0.629\), so the linear relationship is weak, which is why the two lines do not coincide.</p>
+      <h3>See what \(F\) does to the two lines</h3>
+      <div class="fig" id="fc" style="min-height:280px"><svg></svg></div>
+      <div class="ctl"><label for="sr">Target correlation</label><input type="range" id="sr" min="0" max="1" step="0.01" value="0.63"><output id="or"></output></div>
+      <p class="mut">As \(|F|\to1\) the two lines merge. As \(|F|\to0\) they become parallel to the axes and perpendicular to each other; the best estimate of \(y\) is then just \(y_m\). (Randomly generated data, for demonstration only.)</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.qz{border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0;max-width:820px}
+.qz .row button{text-align:left}.ok{border-color:var(--pru)!important;background:var(--soft)!important;font-weight:600}.no{border-color:var(--car)!important;color:var(--car)!important}
+.fb{margin:8px 0 0}
+</style>
+<section class="band" id="quiz"><div class="w">
+  <h2>7. Self-test</h2>
+  <p class="mut">Click the option you think is correct.</p>
+  <div id="qz"></div>
+  <p id="qsc" class="big"></p>
+</div></section>
+
+<footer class="band mut" style="padding-top:0"><div class="w">Source: AEE203 textbook, Chapter 10 (Display, recording and presentation of measurement data), regression sections and Examples 10.3 to 10.5. All numbers are recalculated in your browser from the textbook data.</div></footer>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const f=(v,d=3)=>(+v).toFixed(d);
+function ticks(lo,hi,n){const st=Math.pow(10,Math.floor(Math.log10((hi-lo)/n)));const e=(hi-lo)/n/st;const s=st*(e>=7.5?10:e>=3.5?5:e>=1.5?2:1);const o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(8));return o}
+let cid=0;
+function frame(el,xr,yr,xl,yl,al=1){const W=el.clientWidth,H=el.clientHeight,sm=W<520,m={l:sm?40:52,r:14,t:14,b:sm?34:42};
+ const X=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*(W-m.l-m.r),Y=v=>H-m.b-(v-yr[0])/(yr[1]-yr[0])*(H-m.t-m.b);
+ let g=`<g opacity="${al}">`;ticks(xr[0],xr[1],sm?4:7).forEach(v=>g+=`<line class=gr x1=${X(v)} x2=${X(v)} y1=${m.t} y2=${H-m.b} /><text class=tk x=${X(v)} y=${H-m.b+16} text-anchor=middle>${v}</text>`);
+ ticks(yr[0],yr[1],sm?4:6).forEach(v=>g+=`<line class=gr y1=${Y(v)} y2=${Y(v)} x1=${m.l} x2=${W-m.r} /><text class=tk x=${m.l-6} y=${Y(v)+4} text-anchor=end>${v}</text>`);
+ g+=`<text class=al x=${W-m.r} y=${H-6} text-anchor=end>${xl}</text><text class=al x=${m.l+6} y=${m.t+14}>${yl}</text></g>`;
+ const id='c'+(++cid);g+=`<clipPath id=${id}><rect x=${m.l} y=${m.t} width=${Math.max(0,W-m.l-m.r)} height=${Math.max(0,H-m.t-m.b)} /></clipPath>`;
+ return{W,H,X,Y,m,g,clip:`clip-path="url(#${id})"`,inv:(px,py)=>[xr[0]+(px-m.l)/(W-m.l-m.r)*(xr[1]-xr[0]),yr[0]+(H-m.b-py)/(H-m.t-m.b)*(yr[1]-yr[0])]}}
+const path=(F,fn,x0,x1,cls,N=90)=>{let d='';for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N;d+=(i?'L':'M')+F.X(x).toFixed(1)+','+F.Y(fn(x)).toFixed(1)}return`<path class="${cls}" d="${d}"/>`};
+function polyfit(xs,ys,p){const n=p+1,A=[...Array(n)].map(()=>Array(n+1).fill(0));xs.forEach((x,i)=>{for(let r=0;r<n;r++){for(let c=0;c<n;c++)A[r][c]+=x**(r+c);A[r][n]+=ys[i]*x**r}});
+ for(let c=0;c<n;c++){let mx=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[mx][c]))mx=r;[A[c],A[mx]]=[A[mx],A[c]];for(let r=0;r<n;r++){if(r===c)continue;const k=A[r][c]/A[c][c];for(let j=c;j<=n;j++)A[r][j]-=k*A[c][j]}}return A.map((r,i)=>r[n]/r[i])}
+const pv=(co,x)=>co.reduce((s,c,k)=>s+c*x**k,0),SS=(co,xs,ys)=>xs.reduce((s,x,i)=>s+(ys[i]-pv(co,x))**2,0);
+const sum=a=>a.reduce((s,v)=>s+v,0);
+function lin(xs,ys){const n=xs.length,xm=sum(xs)/n,ym=sum(ys)/n,sxy=sum(xs.map((x,i)=>x*ys[i])),sxx=sum(xs.map(x=>x*x));const b=(sxy-n*xm*ym)/(sxx-n*xm*xm);return{a:ym-b*xm,b,xm,ym,sxy,sxx,n}}
+function watch(el,fn){new ResizeObserver(fn).observe(el)}
+
+function sqFig(el,P,a,b,show,xr,yr,xl,yl){const F=frame(el,xr,yr,xl,yl);let s=F.g+`<g ${F.clip}>`;
+ if(show)P.forEach(([x,y])=>{const yh=a+b*x,py=F.Y(y),ph=F.Y(yh),d=Math.abs(py-ph);s+=`<rect class=sq x=${F.X(x)} y=${Math.min(py,ph)} width=${d} height=${d} />`});
+ P.forEach(([x,y])=>s+=`<line class=res x1=${F.X(x)} x2=${F.X(x)} y1=${F.Y(y)} y2=${F.Y(a+b*x)} />`);
+ s+=path(F,x=>a+b*x,xr[0],xr[1],'ln',2)+'</g>';P.forEach(([x,y])=>s+=`<circle class=pt cx=${F.X(x)} cy=${F.Y(y)} r=7 />`);el.querySelector('svg').innerHTML=s;return F}
+const Sof=(P,a,b)=>sum(P.map(([x,y])=>(y-a-b*x)**2));
+
+/* hero */
+{const el=$('#hero'),P=[[1,2.2],[2,4.6],[3,3.6],[4,6.4],[5,5.6],[6,8.3],[7,7.4],[8,9.6]];const o=lin(P.map(p=>p[0]),P.map(p=>p[1]));
+ let st={a:7,b:-0.3},t0=null,from={a:7,b:-0.3};const starts=[[7,-0.3],[-1,2],[5,0.2],[0.5,1.6]];let si=0;
+ const draw=(a,b)=>{sqFig(el,P,a,b,1,[0,9],[0,11],'x','y');$('#heroS').textContent=f(Sof(P,a,b),2)};
+ const step=ts=>{if(t0===null)t0=ts;const u=(ts-t0)/3200;let k=Math.min(u,1);k=k<.5?4*k*k*k:1-(-2*k+2)**3/2;st={a:from.a+(o.a-from.a)*k,b:from.b+(o.b-from.b)*k};draw(st.a,st.b);
+  if(u>1.6){si=(si+1)%starts.length;from={a:starts[si][0],b:starts[si][1]};t0=ts}requestAnimationFrame(step)};
+ watch(el,()=>draw(st.a,st.b));if(RM)st={a:o.a,b:o.b};else requestAnimationFrame(step)}
+
+/* steppers */
+const steppers={};
+function stepper(id,cb){const box=$('#'+id),it=[...box.querySelectorAll('.st')];let k=1;const set=v=>{k=Math.max(1,Math.min(it.length,v));it.forEach((e,i)=>e.classList.toggle('on',i<k));$('#'+id+'-c').textContent=`Step ${k} of ${it.length}`;cb&&cb(k)};steppers[id]=d=>set(k+d);set(1)}
+document.addEventListener('click',e=>{const n=e.target.closest('[data-n]'),p=e.target.closest('[data-p]');if(n&&steppers[n.dataset.n])steppers[n.dataset.n](1);if(p&&steppers[p.dataset.p]&&p.closest('.row')&&!p.closest('#qord'))steppers[p.dataset.p](-1)});
+stepper('der');
+
+/* decision flow */
+{const Q=[{q:'Is the deviation of every point from the fitted line smaller than the maximum possible measurement error?',y:1,n:'T'},{q:'Does only one of the two variables have random errors?',y:2,n:'C'},{q:'Does a physical law tell you the form of the relationship?',y:3,n:'E'},{q:'What form does that relationship have?',opts:[['Straight line','L'],['Power law or exponential','X'],['Quadratic or polynomial','Q']]}];
+ const O={T:'Regression is not valid. Present the data as an <b>x–y lookup table</b>.',C:'Use <b>correlation analysis</b> (Example 10.5): two lines, y on x and x on y, plus the coefficient F.',E:'<b>Trial and error:</b> fit linear and quadratic, compare S and S′, and raise the order until S stops dropping significantly.',L:'<b>Linear least squares</b> with Eqs. (10.9) and (10.10) (Example 10.3).',X:'First make the relationship linear with a <b>logarithm</b>, then use linear least squares (Example 10.4).',Q:'<b>Quadratic or polynomial least squares</b>, solving the normal equations (usually in MATLAB or LabVIEW).'};
+ const el=$('#flow');let path=[0];
+ const render=()=>{el.innerHTML=path.map((s,i)=>{const last=i===path.length-1;if(typeof s==='string')return`<div class="q out">${O[s]}<div class=row><button data-r=1>Start again</button></div></div>`;const q=Q[s];
+  const btn=q.opts?q.opts.map(([t,v])=>`<button data-go="${v}" ${last?'':'disabled'}>${t}</button>`).join(''):`<button data-go="${q.y}" ${last?'':'disabled'}>Yes</button><button data-go="${q.n}" ${last?'':'disabled'}>No</button>`;
+  return`<div class=q><b>${i+1}.</b> ${q.q}<div class=row>${btn}</div></div>`}).join('')};
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){path=[0]}else{const g=b.dataset.go;path.push(isNaN(g)?g:+g)}render()});render()}
+
+/* playground */
+{const el=$('#pg'),P0=[[1,1.9],[2,3.1],[3,3.4],[4,5.2],[5,5.1],[6,6.8],[7,6.9],[8,8.6],[9,8.8]];let P=P0.map(p=>[...p]),a=4,b=0.3,F,drag=-1,anim=0;
+ const sa=$('#sa'),sb=$('#sb');
+ const draw=()=>{F=sqFig(el,P,a,b,$('#pgSq').checked,[0,10],[-1,12],'x','y');const o=lin(P.map(p=>p[0]),P.map(p=>p[1]));sa.value=a;sb.value=b;$('#oa').textContent=f(a,2);$('#ob').textContent=f(b,3);$('#pgS').textContent=f(Sof(P,a,b),3);$('#pgMin').textContent=`S = ${f(Sof(P,o.a,o.b),3)}  (a = ${f(o.a,3)}, b = ${f(o.b,3)})`};
+ sa.oninput=()=>{a=+sa.value;draw()};sb.oninput=()=>{b=+sb.value;draw()};$('#pgSq').onchange=draw;
+ $('#pgReset').onclick=()=>{P=P0.map(p=>[...p]);draw()};
+ $('#pgFit').onclick=()=>{const o=lin(P.map(p=>p[0]),P.map(p=>p[1])),fa=a,fb=b,T=performance.now();cancelAnimationFrame(anim);if(RM){a=o.a;b=o.b;draw();return}const go=ts=>{const k=Math.min(1,(ts-T)/900),e=1-(1-k)**3;a=fa+(o.a-fa)*e;b=fb+(o.b-fb)*e;draw();if(k<1)anim=requestAnimationFrame(go)};anim=requestAnimationFrame(go)};
+ const sv=el.querySelector('svg'),loc=e=>{const r=sv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ sv.addEventListener('pointerdown',e=>{const[px,py]=loc(e);let best=22;P.forEach(([x,y],i)=>{const d=Math.hypot(F.X(x)-px,F.Y(y)-py);if(d<best){best=d;drag=i}});if(drag>=0)sv.setPointerCapture(e.pointerId)});
+ sv.addEventListener('pointermove',e=>{if(drag<0)return;const[px,py]=loc(e);const[x,y]=F.inv(px,py);P[drag]=[Math.max(0.2,Math.min(9.8,x)),Math.max(-0.8,Math.min(11.8,y))];draw()});
+ sv.addEventListener('pointerup',()=>drag=-1);watch(el,draw)}
+
+/* data */
+const X3=[1,2,3,4,5,6,7,8,9,10],Y3=[2.1,4.3,6.2,8.5,10.7,12.6,14.5,16.3,18.3,21.2];
+const NZ=[0.2,-0.3,0.1,0.25,-0.2,0.15,-0.25,0.3,-0.1,0.2,-0.15],XC=[0,1,2,3,4,5,6,7,8,9,10],YC=XC.map((x,i)=>+(0.5+0.3*x+0.12*x*x+NZ[i]).toFixed(2));
+
+/* quadratic */
+{const el=$('#qf');let D=0,p=2;
+ const draw=()=>{const xs=D?XC:X3,ys=D?YC:Y3,xr=D?[-0.5,10.5]:[0,11],yr=D?[-1,18]:[0,23];const F=frame(el,xr,yr,D?'x':'Displacement (cm)',D?'y':'Voltage (V)');
+  const c1=polyfit(xs,ys,1),cp=polyfit(xs,ys,p);let s=F.g+`<g ${F.clip}>`+path(F,x=>pv(c1,x),xr[0],xr[1],'ln')+(p>1?path(F,x=>pv(cp,x),xr[0],xr[1],'ln2'):'')+'</g>';
+  xs.forEach((x,i)=>s+=`<circle class=pt cx=${F.X(x)} cy=${F.Y(ys[i])} r=6 />`);
+  s+=`<g font-family=Inter font-size=13 font-weight=600><text x=${F.m.l+10} y=${F.m.t+38} fill="var(--pru)">— linear</text>${p>1?`<text x=${F.m.l+10} y=${F.m.t+58} fill="var(--car)">— order ${p}</text>`:''}</g>`;
+  el.querySelector('svg').innerHTML=s;
+  const S=[1,2,3,4].map(q=>SS(polyfit(xs,ys,q),xs,ys)),cf=['a₀','a₁','a₂','a₃','a₄'];
+  $('#qt').innerHTML=`<tr><th>Order</th><th class=n>S = Σd²</th><th class=n>S′/S</th><th>Verdict</th></tr>`+S.map((v,i)=>`<tr ${i+1===p?'style="font-weight:700"':''}><td>${i+1}</td><td class=n>${f(v,4)}</td><td class=n>${i?f(v/S[i-1],3):'–'}</td><td>${i?(v/S[i-1]<0.8?'significant drop':'negligible drop'):''}</td></tr>`).join('');
+  let k=0;while(k<3&&S[k+1]/S[k]<0.8)k++;
+  $('#qv').innerHTML=`Order ${p} coefficients: ${cp.map((c,i)=>cf[i]+' = '+f(c,4)).join(',  ')}<br>Confidence test result: the best model is <b style="color:var(--pru)">${['linear','quadratic','third order','fourth order'][k]}</b>.`;
+  document.querySelectorAll('#qord .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===p))};
+ $('#qset').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;D=+b.dataset.d;document.querySelectorAll('#qset .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));draw()};
+ $('#qord').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;p=+b.dataset.p;draw()};watch(el,draw)}
+
+/* example 10.3 */
+{const el=$('#f3');let K=1,pt=0,an=0;const o=lin(X3,Y3);
+ const table=()=>{const sh=K>=3,su=K>=4;$('#t3').innerHTML=`<tr><th class=n>xᵢ (cm)</th><th class=n>yᵢ (V)</th>${sh?'<th class=n>xᵢyᵢ</th><th class=n>xᵢ²</th>':''}</tr>`+X3.map((x,i)=>`<tr><td class=n>${f(x,1)}</td><td class=n>${f(Y3[i],1)}</td>${sh?`<td class=n>${f(x*Y3[i],1)}</td><td class=n>${x*x}</td>`:''}</tr>`).join('')+(K>=2?`<tr style="font-weight:700"><td class=n>Σ=${sum(X3)}</td><td class=n>Σ=${f(sum(Y3),1)}</td>${su?`<td class=n>Σ=${f(o.sxy,1)}</td><td class=n>Σ=${o.sxx}</td>`:sh?'<td></td><td></td>':''}</tr>`:'')};
+ const draw=()=>{const F=frame(el,[0,11],[0,23],'Displacement x (cm)','Voltage y (V)');let s=F.g;
+  if(K>=2)s+=`<line class=dash x1=${F.X(o.xm)} x2=${F.X(o.xm)} y1=${F.m.t} y2=${F.H-F.m.b} opacity=.35 /><line class=dash y1=${F.Y(o.ym)} y2=${F.Y(o.ym)} x1=${F.m.l} x2=${F.W-F.m.r} opacity=.35 /><text class=tk x=${F.X(o.xm)+6} y=${F.H-F.m.b-8}>xm = 5.5</text><text class=tk x=${F.m.l+6} y=${F.Y(o.ym)-6}>ym = 11.47</text>`;
+  if(K>=5)s+=`<g ${F.clip}>${path(F,x=>o.a+o.b*x,0,11,'ln',2)}</g>`;
+  X3.forEach((x,i)=>s+=`<circle class=pt cx=${F.X(x)} cy=${F.Y(Y3[i])} r=6 />`);
+  if(K>=6){const yp=o.a+o.b*4.5,yy=F.Y(yp),yt=F.m.t+(yy-F.m.t)*pt;s+=`<line class=res x1=${F.X(4.5)} x2=${F.X(4.5)} y1=${F.H-F.m.b} y2=${yy} stroke-dasharray="4 4"/><line class=res x1=${F.m.l} x2=${F.X(4.5)} y1=${yy} y2=${yy} stroke-dasharray="4 4" opacity=${pt}/><circle cx=${F.X(4.5)} cy=${yt} r=8 fill="var(--car)"/><text class=al x=${F.X(4.5)+12} y=${yy+20} opacity=${pt}>x = 4.5 cm → y ≈ ${f(yp,2)} V</text>`}
+  if(K>=5)s+=`<text class=al x=${F.W-F.m.r-6} y=${F.m.t+60} text-anchor=end fill="var(--pru)">y = ${f(o.a,3)} + ${f(o.b,3)} x</text>`;
+  el.querySelector('svg').innerHTML=s};
+ stepper('s3',k=>{K=k;table();cancelAnimationFrame(an);if(k>=6&&!RM){pt=0;const T=performance.now();const go=ts=>{pt=Math.min(1,(ts-T)/900);draw();if(pt<1)an=requestAnimationFrame(go)};an=requestAnimationFrame(go)}else{pt=1;draw()}});watch(el,draw)}
+
+/* example 10.4 */
+{const V=[8.67,6.55,4.53,3.29,2.56,1.95,1.43,1.04,0.76],T=[0,1,2,3,4,5,6,7,8],L=V.map(Math.log),o=lin(T,L),K=Math.exp(o.a),tau=-1/o.b;const el=$('#f4');let m=0,an=0;
+ $('#t4').innerHTML=`<tr><th class=n>V</th><th class=n>yᵢ = ln V</th><th class=n>xᵢ = t</th><th class=n>xᵢyᵢ</th><th class=n>xᵢ²</th></tr>`+V.map((v,i)=>`<tr><td class=n>${f(v,2)}</td><td class=n>${f(L[i],3)}</td><td class=n>${T[i]}</td><td class=n>${f(T[i]*L[i],3)}</td><td class=n>${T[i]**2}</td></tr>`).join('')+`<tr style="font-weight:700"><td></td><td class=n>ym=${f(o.ym,4)}</td><td class=n>xm=${f(o.xm,1)}</td><td class=n>Σ=${f(o.sxy,2)}</td><td class=n>Σ=${o.sxx}</td></tr>`;
+ $('#r4').innerHTML=`b̂ = (${f(o.sxy,2)} − 9·4.0·${f(o.ym,4)}) / (204 − 9·4.0²) = ${f(o.b,4)}<br>â = ${f(o.ym,4)} + ${f(-o.b,4)}·4.0 = ${f(o.a,3)}<br>So <b>K = e<sup>â</sup> = ${f(K,2)} V</b> and <b>τ = −1/b̂ = ${f(tau,2)} s</b>`;
+ const draw=()=>{const F0=frame(el,[-0.4,8.6],[0,9.6],'t (s)','V (volts)',1-m),F1=frame(el,[-0.4,8.6],[-0.6,2.4],'t (s)','ln V',m);
+  const mix=(x,y0,y1)=>[F0.X(x),F0.Y(y0)*(1-m)+F1.Y(y1)*m];let s=F0.g+F1.g,d='';
+  for(let i=0;i<=90;i++){const t=-0.4+9*i/90,[px,py]=mix(t,K*Math.exp(-t/tau),o.a+o.b*t);d+=(i?'L':'M')+px.toFixed(1)+','+py.toFixed(1)}
+  s+=`<g ${F0.clip}><path class=ln d="${d}"/></g>`;T.forEach((t,i)=>{const[px,py]=mix(t,V[i],L[i]);s+=`<circle class=pt cx=${px} cy=${py} r=6 />`});
+  s+=`<text class=al x=${F0.W-F0.m.r-6} y=${F0.m.t+20} text-anchor=end fill="var(--pru)">${m<.5?`V = ${f(K,2)} e^(−t/${f(tau,2)})`:`ln V = ${f(o.a,3)} − ${f(-o.b,4)} t`}</text>`;el.querySelector('svg').innerHTML=s;
+  $('#m0').setAttribute('aria-pressed',m<.5);$('#m1').setAttribute('aria-pressed',m>=.5)};
+ const to=g=>{cancelAnimationFrame(an);if(RM){m=g;draw();return}const s0=m,T0=performance.now();const go=ts=>{const k=Math.min(1,(ts-T0)/1400),e=k<.5?2*k*k:1-(-2*k+2)**2/2;m=s0+(g-s0)*e;draw();if(k<1)an=requestAnimationFrame(go)};an=requestAnimationFrame(go)};
+ $('#m0').onclick=()=>to(0);$('#m1').onclick=()=>to(1);$('#mPlay').onclick=()=>to(m<.5?1:0);watch(el,draw)}
+
+/* example 10.5 */
+const yw=[70.3,75.2,88.1,75.0,72.8,80.7,81.3,76.6,73.8,85.2,81.2,77.3,77.9,75.3,84.7,68.5,70.7,74.4,73.0,69.4,78.8,83.5,75.5,64.2,77.2,76.1,90.6,66.6,79.5,64.1,65.8,69.4,73.5],xh=[1.69,1.68,1.82,1.69,1.81,1.76,1.84,1.74,1.70,1.81,1.75,1.80,1.71,1.74,1.77,1.72,1.67,1.75,1.66,1.75,1.78,1.80,1.76,1.68,1.75,1.79,1.85,1.70,1.83,1.76,1.64,1.82,1.73];
+const corr=(xs,ys)=>{const n=xs.length,xm=sum(xs)/n,ym=sum(ys)/n;return sum(xs.map((x,i)=>(x-xm)*(ys[i]-ym)))/Math.sqrt(sum(xs.map(x=>(x-xm)**2))*sum(ys.map(y=>(y-ym)**2)))};
+function twoLines(F,xs,ys,xr,yr,res){const A=lin(xs,ys),B=lin(ys,xs);let s=`<g ${F.clip}>`;
+ if(res===0)xs.forEach((x,i)=>s+=`<line class=res x1=${F.X(x)} x2=${F.X(x)} y1=${F.Y(ys[i])} y2=${F.Y(A.a+A.b*x)} />`);
+ if(res===1)xs.forEach((x,i)=>s+=`<line class=res y1=${F.Y(ys[i])} y2=${F.Y(ys[i])} x1=${F.X(x)} x2=${F.X(B.a+B.b*ys[i])} />`);
+ s+=path(F,x=>A.a+A.b*x,xr[0],xr[1],'ln',2)+`<path class=ln2 d="M${F.X(B.a+B.b*yr[0])},${F.Y(yr[0])}L${F.X(B.a+B.b*yr[1])},${F.Y(yr[1])}"/>`;
+ return{s,A,B}}
+{const el=$('#f5');let R=0;const A=lin(xh,yw),B=lin(yw,xh),Fc=corr(xh,yw);
+ $('#t5').innerHTML=`<tr><th>Quantity</th><th class=n>Calculated</th><th class=n>Textbook</th></tr>`+[['a',f(A.a,2),'−53.23'],['b',f(A.b,2),'73.64'],['c',f(B.a,4),'1.3433'],['d',f(B.b,6),'0.005377'],['x_m (m)',f(A.xm,3),''],['y_m (kg)',f(A.ym,2),''],['F',f(Fc,3),'0.629']].map(r=>`<tr><td>${r[0]}</td><td class=n>${r[1]}</td><td class=n>${r[2]}</td></tr>`).join('');
+ const draw=()=>{const xr=[1.62,1.87],yr=[62,93],F=frame(el,xr,yr,'Height x (m)','Weight y (kg)');const t=twoLines(F,xh,yw,xr,yr,R);let s=F.g+t.s+path(F,x=>A.ym+123.4*(x-A.xm),xr[0],xr[1],'dash',2)+'</g>';
+  xh.forEach((x,i)=>s+=`<circle class=pt cx=${F.X(x)} cy=${F.Y(yw[i])} r=5 />`);s+=`<circle cx=${F.X(A.xm)} cy=${F.Y(A.ym)} r=8 fill=none stroke="var(--ink)" stroke-width=2.5 /><text class=al x=${F.X(A.xm)+12} y=${F.Y(A.ym)+26}>centroid</text>`;
+  el.querySelector('svg').innerHTML=s};
+ $('#r5v').onclick=()=>{R=0;$('#r5v').setAttribute('aria-pressed',true);$('#r5h').setAttribute('aria-pressed',false);draw()};$('#r5h').onclick=()=>{R=1;$('#r5h').setAttribute('aria-pressed',true);$('#r5v').setAttribute('aria-pressed',false);draw()};watch(el,draw)}
+
+/* correlation demo */
+{let sd=7;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const Z=[...Array(70)].map(()=>{const u=rnd()||1e-9,v=rnd();const r=Math.sqrt(-2*Math.log(u));return[r*Math.cos(2*Math.PI*v),r*Math.sin(2*Math.PI*v)]});
+ const el=$('#fc'),sr=$('#sr');
+ const draw=()=>{const r=+sr.value,xs=Z.map(z=>z[0]),ys=Z.map(z=>r*z[0]+Math.sqrt(Math.max(0,1-r*r))*z[1]),xr=[-3.2,3.2],yr=[-3.2,3.2],F=frame(el,xr,yr,'x','y');const t=twoLines(F,xs,ys,xr,yr,-1);let s=F.g+t.s+'</g>';
+  xs.forEach((x,i)=>s+=`<circle class=pt cx=${F.X(x)} cy=${F.Y(ys[i])} r=4 />`);el.querySelector('svg').innerHTML=s;$('#or').textContent='F = '+f(corr(xs,ys),2)};
+ sr.oninput=draw;watch(el,draw)}
+
+/* quiz */
+{const Q=[['We have measured human height and weight. Which method is appropriate?',['Linear least squares regression','Correlation analysis','Quadratic regression'],1,'Both variables have random errors, so the condition for regression is not met.'],
+ ['A point deviates from the fitted line by more than the maximum possible measurement error. What should you do?',['Delete the point and fit again','Increase the polynomial order','Present the data as an x–y table'],2,'According to the textbook, tabular presentation is then the only valid option (suspicious points should first be checked for human error).'],
+ ['For V = K e^(−t/τ), the slope of the line ln V against t is:',['−1/τ','K','ln K'],0,'ln V = ln K − t/τ, so the slope is −1/τ and the intercept is ln K.'],
+ ['In Example 10.3, linear S ≈ 0.580 and quadratic S ≈ 0.579. Conclusion?',['A quadratic relationship is needed','The linear relationship is adequate','Third order should be tried'],1,'S′ is almost equal to S, so there is no significant drop and the linear model is accepted.'],
+ ['The least squares line y = a + bx always passes through which point?',['The origin','The first data point','The centroid (x_m, y_m)'],2,'From Eq. (10.10): â = y_m − b̂x_m.']];
+ const el=$('#qz'),ans={};
+ el.innerHTML=Q.map((q,i)=>`<div class=qz data-i=${i}><b>${i+1}. ${q[0]}</b><div class=row>${q[1].map((o,j)=>`<button data-j=${j}>${o}</button>`).join('')}</div><p class="fb mut"></p></div>`).join('');
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const box=b.closest('.qz'),i=+box.dataset.i,q=Q[i];if(i in ans)return;ans[i]=+b.dataset.j===q[2];
+  box.querySelectorAll('button').forEach((x,j)=>{if(j===q[2])x.classList.add('ok');else if(x===b)x.classList.add('no')});box.querySelector('.fb').textContent=(ans[i]?'Correct. ':'Not quite. ')+q[3];
+  const n=Object.keys(ans).length;if(n===Q.length)$('#qsc').textContent=`Your score: ${Object.values(ans).filter(Boolean).length} of ${Q.length}`}}
+}
+</script>
+</body>
+</html>
