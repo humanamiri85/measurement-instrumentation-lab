@@ -56,6 +56,10 @@ For a developer machine without Chromium, install a Playwright browser with `npx
 
 Automated accessibility checks supplement semantic markup, labels, visible keyboard focus, non-color feedback, touch-size controls, numerical chart summaries, and reduced-motion support. They are not a substitute for a full assistive-technology audit.
 
+## Chapter 10 — Least Squares Regression
+
+A single self-contained tutorial page at `chapters/chapter-10/index.html`, linked from the course home. It covers regression techniques (validity conditions, choosing the form of the relationship, transformations), linear least squares (step-by-step derivation of Eqs. 10.5–10.10 and a draggable residual-squares lab), quadratic least squares (normal equations, order 1–4 comparison and the S/S′ confidence test), Worked Examples 10.3, 10.4 and 10.5, and a short self-test. All numbers are recalculated in the browser from the example data. The page loads MathJax and two Google Fonts from CDNs; if they are unavailable the text falls back to system fonts and raw TeX.
+
 ## GitHub Pages deployment
 
 This is a static site with **relative asset and navigation paths**, including the chapter two directory. It works at `/measurement-instrumentation-lab/`; nothing assumes deployment at the domain root. No bundling or generated output is needed.
