@@ -60,6 +60,10 @@ Automated accessibility checks supplement semantic markup, labels, visible keybo
 
 A single self-contained tutorial page at `chapters/chapter-10/index.html`, linked from the course home. It covers regression techniques (validity conditions, choosing the form of the relationship, transformations), linear least squares (step-by-step derivation of Eqs. 10.5–10.10 and a draggable residual-squares lab), quadratic least squares (normal equations, order 1–4 comparison and the S/S′ confidence test), Worked Examples 10.3, 10.4 and 10.5, and a short self-test. All numbers are recalculated in the browser from the example data. The page loads MathJax and two Google Fonts from CDNs; if they are unavailable the text falls back to system fonts and raw TeX.
 
+## Oscilloscope Fundamentals
+
+A self-contained interactive tutorial at `chapters/oscilloscope/index.html`, linked from the course home. It contains a two-channel DSO simulator (Volts/div, Time/div, DC/AC/GND coupling, ×1/×10 probe setting and probe switch, trigger source/slope/level, Auto/Normal/Single, roll mode, XY, math, persistence, cursors, ten automatic measurements, Autoset and 13 lesson presets) and 13 lessons with live figures: CRT principle, DSO block diagram, vertical and horizontal systems, triggering, measuring with a reading exercise, Lissajous figures, probe compensation, bandwidth and rise time, sampling and aliasing, aerospace signals (servo PWM, hot-wire anemometer, impact ring-down, shaft speed sensor), lab procedure and a 10-question quiz. The interface switches between English, Turkish, Persian and Arabic (right-to-left). All signals are calculated; it is a teaching model. The page loads Google Fonts and falls back to system fonts if they are unavailable.
+
 ## GitHub Pages deployment
 
 This is a static site with **relative asset and navigation paths**, including the chapter two directory. It works at `/measurement-instrumentation-lab/`; nothing assumes deployment at the domain root. No bundling or generated output is needed.

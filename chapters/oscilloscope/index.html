@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oscilloscope Fundamentals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm and exact, like a good lab manual
+   IDEA a bench oscilloscope: charcoal front panel, phosphor screen, yellow CH1, cyan CH2, orange trigger
+   PICTURE the working two-channel scope simulator first; then one live figure beside every lesson
+   COLOUR white paper ground, charcoal instrument bands edge to edge, CH1 yellow, CH2 cyan, trigger orange
+   TYPE IBM Plex Sans (Vazirmatn for Persian and Arabic), Plex Mono for instrument readouts
+   LAYOUT laptop: screen left, controls right, generator below; lessons text beside figure. Phone: title, screen, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#16181b,#e7e9ec);--mut:light-dark(#545a62,#a3a9b1);--line:light-dark(#d8dbdf,#2e3237);--pan:light-dark(#f3f4f5,#181b1f);--yd:light-dark(#7a5f00,#f5c400);--cd:light-dark(#05707e,#3fd3e6);--od:light-dark(#b93d0a,#ff7a45);--inst:#1d2024;--inst2:#2a2e34;--iink:#e8eaed;--imut:#a0a7b0;--y:#f5c400;--c:#3fd3e6;--o:#ff7a45;--m:#ff6bd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+:root[dir=rtl] body{font-family:Vazirmatn,"IBM Plex Sans",system-ui,sans-serif;line-height:1.85}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.12;letter-spacing:-.015em;text-wrap:balance;margin:0 0 .5em}
+h2{font-size:clamp(26px,3.2vw,36px)}
+h3{font-size:19px}
+p,li{max-width:68ch}
+b{font-weight:600}
+sub,sup{line-height:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--inst);color:var(--iink);padding-bottom:8px}
+.trow{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(32px,4.6vw,50px);margin:0 0 .25em;font-weight:700}
+.top h1 span{color:var(--y)}
+.top p{color:#c9cdd2;margin:0;font-size:17px}
+.lang{display:flex;gap:4px;background:#111316;padding:4px;border-radius:10px;flex:none}
+.lang button{font-weight:600;font-size:15px;font-family:inherit;line-height:1.2;color:var(--iink);background:transparent;border:0;border-radius:7px;min-height:40px;min-width:52px;padding:0 12px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--y);color:#141414}
+.lang button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:6px;scrollbar-width:thin}
+nav.scroll a{flex:none;color:#d6d9dd;text-decoration:none;font-size:14.5px;padding:7px 12px;border:1px solid #3a3f46;border-radius:999px;white-space:nowrap}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--y);color:#fff;outline:none}
+</style>
+<header class="band top">
+ <div class="wrap">
+  <div class="trow">
+   <div>
+    <h1><span data-i18n="t_title1">Oscilloscope</span> <span style="color:inherit" data-i18n="t_title2">fundamentals</span></h1>
+    <p data-i18n="t_sub">An interactive tutorial for AEE203 Measurement and Instrumentation. Turn the knobs, break the trigger, and learn to read a waveform like an engineer.</p>
+   </div>
+   <div class="lang" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">EN</button><button data-lang="tr" aria-pressed="false">TR</button><button data-lang="fa" aria-pressed="false">فا</button><button data-lang="ar" aria-pressed="false">عر</button>
+   </div>
+  </div>
+  <nav class="scroll" aria-label="Sections">
+   <a href="#sim" data-i18n="n0">Simulator</a><a href="#what" data-i18n="n1">1 What it shows</a><a href="#inside" data-i18n="n2">2 Inside the scope</a><a href="#vertical" data-i18n="n3">3 Vertical</a><a href="#horizontal" data-i18n="n4">4 Horizontal</a><a href="#trigger" data-i18n="n5">5 Trigger</a><a href="#measure" data-i18n="n6">6 Measuring</a><a href="#xy" data-i18n="n7">7 XY mode</a><a href="#probes" data-i18n="n8">8 Probes</a><a href="#bandwidth" data-i18n="n9">9 Bandwidth</a><a href="#sampling" data-i18n="n10">10 Sampling</a><a href="#aero" data-i18n="n11">11 Aerospace uses</a><a href="#lab" data-i18n="n12">12 Lab procedure</a><a href="#quiz" data-i18n="n13">13 Quiz</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+.simb{background:var(--inst);color:var(--iink);padding-top:18px;border-top:1px solid #2b2f35}
+.simb .lead{color:#c9cdd2;margin:0 0 18px}
+.scope{direction:ltr;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.scope{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+.bezel{background:#2b2f35;border-radius:14px;padding:12px;box-shadow:inset 0 1px 0 #3b4048}
+#scr{display:block;width:100%;aspect-ratio:10/9;border-radius:6px;background:#0a110d;touch-action:none}
+.run{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.meas{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4em,1fr));gap:6px;margin-top:10px}
+.meas div{background:#14171a;border-radius:6px;padding:6px 9px}
+.meas small{display:block;color:var(--imut);font-size:13px}
+.meas span{font:500 15px "IBM Plex Mono",monospace;white-space:nowrap}
+.ctl{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.grp{background:var(--inst2);border-radius:10px;padding:10px 12px}
+.grp.w{grid-column:1/-1}
+.grp h3{font-size:14px;margin:0 0 8px;color:#fff;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.chs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lab{display:block;color:var(--imut);font-size:13px;margin:7px 0 3px}
+.seg{display:flex;flex-wrap:wrap;gap:3px}
+.sg,.bt{font-weight:600;font-size:14px;font-family:inherit;line-height:1.2;color:var(--iink);background:#3a3f47;border:0;border-radius:6px;min-height:36px;padding:0 10px;cursor:pointer}
+.sg[aria-pressed=true]{background:var(--iink);color:#15171a}
+.c1 .sg[aria-pressed=true]{background:var(--y)}
+.c2 .sg[aria-pressed=true]{background:var(--c)}
+.bt:hover,.sg:hover{filter:brightness(1.15)}
+.bt:focus-visible,.sg:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+.bt.go{background:#2f8a46}.bt.stop{background:#b3261e}.bt.or{background:var(--o);color:#1b1b1b}
+.step{display:flex;align-items:center;gap:6px}
+.step .bt{width:40px;padding:0;font-size:18px}
+.step output{flex:1;text-align:center;font:500 15px "IBM Plex Mono",monospace;background:#14171a;border-radius:6px;padding:7px 4px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--o);height:28px;margin:0}
+.c1 input[type=range]{accent-color:var(--y)}.c2 input[type=range]{accent-color:var(--c)}
+select{font-size:15px;font-family:inherit;width:100%;min-height:38px;border-radius:6px;border:1px solid #474d55;background:#14171a;color:var(--iink);padding:0 8px}
+.chn{font-weight:700}.c1 .chn{color:var(--y)}.c2 .chn{color:var(--c)}
+.gen{margin-top:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.gen{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr)}}
+.gen .grp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-content:start}
+.gen .grp h3{grid-column:1/-1}
+.vl{float:inline-end;font:500 13px "IBM Plex Mono",monospace;color:var(--iink)}
+.note{color:var(--imut);font-size:13.5px;margin:8px 0 0}
+@media(max-width:600px){.ctl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:470px){.chs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band simb" id="sim">
+ <div class="wrap">
+  <h2 data-i18n="s_h">Bench simulator: a two‑channel digital oscilloscope</h2>
+  <p class="lead" data-i18n="s_p">A function generator feeds CH1 and CH2. The panel behaves like the instrument in the lab. Press Autoset first, then change one control at a time and watch what happens.</p>
+  <div class="scope">
+   <div>
+    <div class="bezel">
+     <canvas id="scr" aria-label="Oscilloscope screen"></canvas>
+     <div class="run">
+      <button class="bt go" id="runb">Run / Stop</button>
+      <button class="bt" id="singb">Single</button>
+      <button class="bt or" id="autob">Autoset</button>
+      <button class="bt" id="defb">Default setup</button>
+      <select id="preset" style="flex:1;min-width:12em" aria-label="Lesson preset">
+       <option value="" data-i18n="p_0">Load a lesson preset…</option>
+       <option value="default" data-i18n="p_def">Default: 1 kHz sine</option>
+       <option value="ripple" data-i18n="p_rip">Ripple on a 2 V DC level</option>
+       <option value="untrig" data-i18n="p_unt">Untriggered signal</option>
+       <option value="noisy" data-i18n="p_noi">Noisy sine</option>
+       <option value="dual" data-i18n="p_dual">Two channels, phase shift</option>
+       <option value="xyphase" data-i18n="p_xy">XY: 60° phase shift</option>
+       <option value="liss12" data-i18n="p_l12">XY: frequency ratio 1:2</option>
+       <option value="pwm" data-i18n="p_pwm">Servo PWM (50 Hz)</option>
+       <option value="hotwire" data-i18n="p_hw">Hot‑wire anemometer</option>
+       <option value="impact" data-i18n="p_imp">Impact ring‑down (accelerometer)</option>
+       <option value="tacho" data-i18n="p_tac">Speed sensor, 60 teeth</option>
+       <option value="alias" data-i18n="p_ali">Aliasing trap</option>
+       <option value="mismatch" data-i18n="p_mis">Probe setting mismatch</option>
+      </select>
+     </div>
+     <div class="meas" id="meas"></div>
+    </div>
+   </div>
+
+   <div class="ctl">
+    <div class="grp w">
+     <h3><span data-i18n="g_vert">Vertical</span></h3>
+     <div class="chs">
+      <div class="c1">
+       <div class="seg"><span class="chn" style="margin-inline-end:auto">CH1</span><button class="sg" data-set="ch.0.on" data-v="1">On</button><button class="sg" data-set="ch.0.on" data-v="0">Off</button></div>
+       <span class="lab" data-i18n="l_vdiv">Volts/div</span>
+       <div class="step"><button class="bt" data-step="ch.0.vdiv" data-d="-1" aria-label="CH1 volts per division smaller">−</button><output data-show="ch.0.vdiv"></output><button class="bt" data-step="ch.0.vdiv" data-d="1" aria-label="CH1 volts per division larger">+</button></div>
+       <span class="lab"><span data-i18n="l_pos">Position</span><span class="vl" data-show="ch.0.pos"></span></span>
+       <input type="range" id="p1" min="-4" max="4" step="0.05" data-set="ch.0.pos" aria-label="CH1 position">
+       <span class="lab" data-i18n="l_cpl">Coupling</span>
+       <div class="seg"><button class="sg" data-set="ch.0.cpl" data-v="DC">DC</button><button class="sg" data-set="ch.0.cpl" data-v="AC">AC</button><button class="sg" data-set="ch.0.cpl" data-v="GND">GND</button></div>
+       <span class="lab" data-i18n="l_probe">Probe setting</span>
+       <div class="seg"><button class="sg" data-set="ch.0.probe" data-v="1">×1</button><button class="sg" data-set="ch.0.probe" data-v="10">×10</button><button class="sg" data-set="ch.0.inv" data-v="1" data-toggle="1" data-i18n="l_inv">Invert</button></div>
+      </div>
+      <div class="c2">
+       <div class="seg"><span class="chn" style="margin-inline-end:auto">CH2</span><button class="sg" data-set="ch.1.on" data-v="1">On</button><button class="sg" data-set="ch.1.on" data-v="0">Off</button></div>
+       <span class="lab" data-i18n="l_vdiv2">Volts/div</span>
+       <div class="step"><button class="bt" data-step="ch.1.vdiv" data-d="-1" aria-label="CH2 volts per division smaller">−</button><output data-show="ch.1.vdiv"></output><button class="bt" data-step="ch.1.vdiv" data-d="1" aria-label="CH2 volts per division larger">+</button></div>
+       <span class="lab"><span data-i18n="l_pos2">Position</span><span class="vl" data-show="ch.1.pos"></span></span>
+       <input type="range" id="p2" min="-4" max="4" step="0.05" data-set="ch.1.pos" aria-label="CH2 position">
+       <span class="lab" data-i18n="l_cpl2">Coupling</span>
+       <div class="seg"><button class="sg" data-set="ch.1.cpl" data-v="DC">DC</button><button class="sg" data-set="ch.1.cpl" data-v="AC">AC</button><button class="sg" data-set="ch.1.cpl" data-v="GND">GND</button></div>
+       <span class="lab" data-i18n="l_probe2">Probe setting</span>
+       <div class="seg"><button class="sg" data-set="ch.1.probe" data-v="1">×1</button><button class="sg" data-set="ch.1.probe" data-v="10">×10</button><button class="sg" data-set="ch.1.inv" data-v="1" data-toggle="1" data-i18n="l_inv2">Invert</button></div>
+      </div>
+     </div>
+    </div>
+
+    <div class="grp">
+     <h3 data-i18n="g_hor">Horizontal</h3>
+     <span class="lab" data-i18n="l_tdiv">Time/div</span>
+     <div class="step"><button class="bt" data-step="tdiv" data-d="-1" aria-label="Time per division faster">−</button><output data-show="tdiv"></output><button class="bt" data-step="tdiv" data-d="1" aria-label="Time per division slower">+</button></div>
+     <span class="lab"><span data-i18n="l_hpos">Position (div)</span><span class="vl" data-show="hpos"></span></span>
+     <input type="range" id="hp" min="-5" max="5" step="0.05" data-set="hpos" aria-label="Horizontal position">
+    </div>
+
+    <div class="grp">
+     <h3 data-i18n="g_trig">Trigger</h3>
+     <span class="lab" data-i18n="l_src">Source and slope</span>
+     <div class="seg"><button class="sg" data-set="trig.src" data-v="0">CH1</button><button class="sg" data-set="trig.src" data-v="1">CH2</button><button class="sg" data-set="trig.slope" data-v="1" aria-label="Rising">↗</button><button class="sg" data-set="trig.slope" data-v="-1" aria-label="Falling">↘</button></div>
+     <span class="lab"><span data-i18n="l_lvl">Level</span><span class="vl" data-show="trig.level"></span></span>
+     <input type="range" id="tl" min="-4" max="4" step="0.02" data-set="trig.level" data-map="lvl" aria-label="Trigger level">
+     <span class="lab" data-i18n="l_mode">Mode</span>
+     <div class="seg"><button class="sg" data-set="trig.mode" data-v="auto">Auto</button><button class="sg" data-set="trig.mode" data-v="normal">Normal</button></div>
+    </div>
+
+    <div class="grp">
+     <h3 data-i18n="g_disp">Display</h3>
+     <span class="lab" data-i18n="l_fmt">Format</span>
+     <div class="seg"><button class="sg" data-set="fmt" data-v="YT">YT</button><button class="sg" data-set="fmt" data-v="XY">XY</button><button class="sg" data-set="pers" data-v="1" data-toggle="1" data-i18n="l_pers">Persistence</button></div>
+     <span class="lab" data-i18n="l_math">Math</span>
+     <div class="seg"><button class="sg" data-set="math" data-v="off">Off</button><button class="sg" data-set="math" data-v="add">1+2</button><button class="sg" data-set="math" data-v="sub">1−2</button></div>
+    </div>
+
+    <div class="grp">
+     <h3 data-i18n="g_cur">Cursors and measurements</h3>
+     <div class="seg"><button class="sg" data-set="cur.type" data-v="off">Off</button><button class="sg" data-set="cur.type" data-v="t">Δt</button><button class="sg" data-set="cur.type" data-v="v">ΔV</button><button class="sg" data-set="msrc" data-v="0">CH1</button><button class="sg" data-set="msrc" data-v="1">CH2</button></div>
+     <span class="lab" data-i18n="l_c1">Cursor 1</span>
+     <input type="range" id="ca" min="0" max="100" step="0.1" data-set="cur.a" aria-label="Cursor 1">
+     <span class="lab" data-i18n="l_c2">Cursor 2</span>
+     <input type="range" id="cb" min="0" max="100" step="0.1" data-set="cur.b" aria-label="Cursor 2">
+    </div>
+   </div>
+  </div>
+
+  <div class="gen" style="direction:ltr">
+   <div class="grp c1">
+    <h3><span><span class="chn">CH1</span> · <span data-i18n="g_gen">Function generator</span></span></h3>
+    <div><span class="lab" data-i18n="l_wf">Waveform</span>
+     <select data-set="ch.0.g.wf" aria-label="CH1 waveform">
+      <option value="sine" data-i18n="w_sine">Sine</option><option value="square" data-i18n="w_sq">Square</option><option value="tri" data-i18n="w_tri">Triangle</option><option value="saw" data-i18n="w_saw">Sawtooth</option><option value="pulse" data-i18n="w_pul">Pulse</option><option value="dc" data-i18n="w_dc">DC</option><option value="turb" data-i18n="w_turb">Turbulence</option><option value="ring" data-i18n="w_ring">Ring‑down</option>
+     </select></div>
+    <div><span class="lab" data-i18n="l_tip">Probe switch</span><div class="seg"><button class="sg" data-set="ch.0.g.tip" data-v="1">×1</button><button class="sg" data-set="ch.0.g.tip" data-v="10">×10</button></div></div>
+    <div><span class="lab"><span data-i18n="l_f">Frequency</span><span class="vl" data-show="ch.0.g.f"></span></span><input type="range" min="0" max="6" step="0.005" data-set="ch.0.g.f" data-map="log" aria-label="CH1 frequency"></div>
+    <div><span class="lab"><span data-i18n="l_a">Amplitude (peak)</span><span class="vl" data-show="ch.0.g.a"></span></span><input type="range" min="0" max="10" step="0.01" data-set="ch.0.g.a" aria-label="CH1 amplitude"></div>
+    <div><span class="lab"><span data-i18n="l_off">DC offset</span><span class="vl" data-show="ch.0.g.off"></span></span><input type="range" min="-10" max="10" step="0.01" data-set="ch.0.g.off" aria-label="CH1 offset"></div>
+    <div><span class="lab"><span data-i18n="l_noise">Noise (rms)</span><span class="vl" data-show="ch.0.g.noise"></span></span><input type="range" min="0" max="1" step="0.005" data-set="ch.0.g.noise" aria-label="CH1 noise"></div>
+    <div><span class="lab"><span data-i18n="l_duty">Duty cycle (pulse)</span><span class="vl" data-show="ch.0.g.duty"></span></span><input type="range" min="1" max="99" step="0.5" data-set="ch.0.g.duty" aria-label="CH1 duty"></div>
+    <div><span class="lab"><span data-i18n="l_ph">Phase</span><span class="vl" data-show="ch.0.g.ph"></span></span><input type="range" min="0" max="360" step="1" data-set="ch.0.g.ph" aria-label="CH1 phase"></div>
+   </div>
+   <div class="grp c2">
+    <h3><span><span class="chn">CH2</span> · <span data-i18n="g_gen2">Function generator</span></span></h3>
+    <div><span class="lab" data-i18n="l_wf2">Waveform</span>
+     <select data-set="ch.1.g.wf" aria-label="CH2 waveform">
+      <option value="sine" data-i18n="w_sine2">Sine</option><option value="square" data-i18n="w_sq2">Square</option><option value="tri" data-i18n="w_tri2">Triangle</option><option value="saw" data-i18n="w_saw2">Sawtooth</option><option value="pulse" data-i18n="w_pul2">Pulse</option><option value="dc" data-i18n="w_dc2">DC</option><option value="turb" data-i18n="w_turb2">Turbulence</option><option value="ring" data-i18n="w_ring2">Ring‑down</option>
+     </select></div>
+    <div><span class="lab" data-i18n="l_tip2">Probe switch</span><div class="seg"><button class="sg" data-set="ch.1.g.tip" data-v="1">×1</button><button class="sg" data-set="ch.1.g.tip" data-v="10">×10</button></div></div>
+    <div><span class="lab"><span data-i18n="l_f2">Frequency</span><span class="vl" data-show="ch.1.g.f"></span></span><input type="range" min="0" max="6" step="0.005" data-set="ch.1.g.f" data-map="log" aria-label="CH2 frequency"></div>
+    <div><span class="lab"><span data-i18n="l_a2">Amplitude (peak)</span><span class="vl" data-show="ch.1.g.a"></span></span><input type="range" min="0" max="10" step="0.01" data-set="ch.1.g.a" aria-label="CH2 amplitude"></div>
+    <div><span class="lab"><span data-i18n="l_off2">DC offset</span><span class="vl" data-show="ch.1.g.off"></span></span><input type="range" min="-10" max="10" step="0.01" data-set="ch.1.g.off" aria-label="CH2 offset"></div>
+    <div><span class="lab"><span data-i18n="l_noise2">Noise (rms)</span><span class="vl" data-show="ch.1.g.noise"></span></span><input type="range" min="0" max="1" step="0.005" data-set="ch.1.g.noise" aria-label="CH2 noise"></div>
+    <div><span class="lab"><span data-i18n="l_duty2">Duty cycle (pulse)</span><span class="vl" data-show="ch.1.g.duty"></span></span><input type="range" min="1" max="99" step="0.5" data-set="ch.1.g.duty" aria-label="CH2 duty"></div>
+    <div><span class="lab"><span data-i18n="l_ph2">Phase</span><span class="vl" data-show="ch.1.g.ph"></span></span><input type="range" min="0" max="360" step="1" data-set="ch.1.g.ph" aria-label="CH2 phase"></div>
+   </div>
+   <div class="grp">
+    <h3 data-i18n="g_read">Reading the screen</h3>
+    <p class="note" style="grid-column:1/-1;margin:0" data-i18n="s_read">Top left: acquisition status (Trig'd, Auto, Wait, Stop, Roll). Bottom: Volts/div of each channel, Time/div, sample rate and trigger settings. The arrows on the left edge mark 0 V of each channel; the orange arrow on the right marks the trigger level and the orange marker at the top the trigger instant.</p>
+    <p class="note" style="grid-column:1/-1" data-i18n="s_model">The simulator is a teaching model: signals are calculated, not measured. Record length is 1000 points per screen.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.les:nth-of-type(even){background:var(--pan)}
+.two{display:grid;gap:clamp(20px,3vw,44px);grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}.two>figure{position:sticky;top:16px}}
+figure{margin:0}
+.card{background:var(--inst);color:var(--iink);border-radius:14px;padding:12px;direction:ltr}
+.card canvas{display:block;width:100%;border-radius:6px;background:#0a110d}
+figcaption{color:var(--mut);font-size:14.5px;margin-top:10px;max-width:68ch}
+.wctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:4px 14px;margin-top:10px;align-items:end}
+.wctl .lab{margin-top:4px}
+.ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:6px;margin-top:10px}
+.ro div{background:#14171a;border-radius:6px;padding:6px 10px;font-size:13.5px;color:var(--imut)}
+.ro b{display:block;color:var(--iink);font:500 15px "IBM Plex Mono",monospace}
+.try{font-weight:600;font-size:15px;font-family:inherit;line-height:1.2;background:var(--ink);color:var(--bg);border:0;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer;margin:4px 0}
+.try::before{content:"▸ ";color:var(--y)}
+.try:focus-visible{outline:2px solid var(--od);outline-offset:2px}
+.hint{color:var(--mut);font-size:15px;margin-top:4px}
+.f{font-family:"IBM Plex Mono",monospace;font-size:15px;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:block;margin:12px 0;direction:ltr;text-align:left;overflow-x:auto}
+.les:nth-of-type(even) .f{background:var(--bg)}
+ul,ol{padding-inline-start:1.3em}
+li{margin:.35em 0}
+dl{margin:0}dt{font-weight:600;margin-top:.7em}dd{margin:0 0 0 0;color:var(--mut)}
+</style>
+
+<section class="band les" id="what">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="a_h">1. What an oscilloscope shows</h2>
+   <p data-i18n="a_p1">An oscilloscope draws a graph of <b>voltage</b> (vertical axis) against <b>time</b> (horizontal axis). A multimeter gives you one number; the oscilloscope shows the <b>shape</b> of the signal, so you can see its frequency, amplitude, DC level, noise, distortion, short glitches and the timing between two signals.</p>
+   <p data-i18n="a_p2">The screen is divided into a grid of <b>divisions</b>, normally 10 across and 8 high. Two settings give the grid its scale:</p>
+   <ul>
+    <li data-i18n="a_l1"><b>Volts/div</b>: how many volts one vertical division represents.</li>
+    <li data-i18n="a_l2"><b>Time/div</b>: how much time one horizontal division represents. The whole screen shows 10 × Time/div.</li>
+   </ul>
+   <span class="f" data-i18n="a_f">Vpp = (divisions, peak to peak) × Volts/div&nbsp;&nbsp;&nbsp;T = (divisions per period) × Time/div&nbsp;&nbsp;&nbsp;f = 1 / T</span>
+   <p data-i18n="a_p3">Example: a sine wave 4 divisions high at 0.5 V/div has V<sub>pp</sub> = 4 × 0.5 = 2 V. If one period spans 5 divisions at 200 µs/div, then T = 1 ms and f = 1 kHz. This is exactly what the simulator above shows after <b>Default setup</b>.</p>
+   <p data-i18n="a_p4">The first oscilloscopes were <b>analog</b>: a cathode‑ray tube (CRT) whose electron beam was bent by the signal. Today almost every lab instrument is a <b>digital storage oscilloscope (DSO)</b>, which samples the signal, stores it and draws it on an LCD. The front panel and the way you read the screen are the same for both.</p>
+  </div>
+  <figure>
+   <div class="card">
+    <canvas id="crt" style="aspect-ratio:16/10"></canvas>
+    <div class="wctl"><label><span class="lab" style="color:var(--imut)" data-i18n="c_speed">Sweep speed</span><input type="range" id="crtS" min="0" max="1" step="0.001" value="0.25"></label></div>
+   </div>
+   <figcaption data-i18n="c_cap">Inside an analog scope. The amplified signal on the Y plates bends the electron beam up and down while a sawtooth ramp from the time base on the X plates sweeps it from left to right. At a slow sweep you see a moving dot; speed it up and the glowing phosphor shows a steady line.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="inside">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="b_h">2. Inside a digital oscilloscope</h2>
+   <p data-i18n="b_p">Follow the signal path in the diagram. Each block matches a group of knobs on the front panel, so once you know the blocks you know what every knob does.</p>
+   <dl>
+    <dt data-i18n="b_t1">Probe and input</dt><dd data-i18n="b_d1">Connects the circuit to the scope. The input is typically 1 MΩ in parallel with 10–20 pF; many scopes also offer a 50 Ω input for fast signals.</dd>
+    <dt data-i18n="b_t2">Attenuator and vertical amplifier</dt><dd data-i18n="b_d2">Scales the signal so that it fills the range of the ADC. This is what Volts/div and Position control. Coupling (DC, AC, GND) is selected here.</dd>
+    <dt data-i18n="b_t3">Analog‑to‑digital converter (ADC)</dt><dd data-i18n="b_d3">Measures the voltage at a fixed sample rate, for example 1 GSa/s, usually with 8 bits (256 levels) of resolution; better scopes use 10 to 12 bits.</dd>
+    <dt data-i18n="b_t4">Acquisition memory</dt><dd data-i18n="b_d4">Stores the record of samples. Record length ÷ sample rate = time captured.</dd>
+    <dt data-i18n="b_t5">Trigger system</dt><dd data-i18n="b_d5">Compares the signal with the trigger level and marks the instant that becomes "time zero", so that every capture starts at the same point of the waveform.</dd>
+    <dt data-i18n="b_t6">Time base and display</dt><dd data-i18n="b_d6">Time/div sets the sample rate and the part of the record on screen. The processor draws the trace, the grid, the cursors and the automatic measurements.</dd>
+   </dl>
+  </div>
+  <figure>
+   <div class="card"><svg id="blk" viewBox="0 0 560 360" style="display:block;width:100%;height:auto" role="img" aria-label="Block diagram of a digital oscilloscope"></svg></div>
+   <figcaption data-i18n="b_cap">Signal path of a DSO. Yellow: the measured signal. Orange: the trigger decision. Cyan: the sample clock from the time base.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="vertical">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="v_h">3. The vertical system: Volts/div, position and coupling</h2>
+   <p data-i18n="v_p1"><b>Volts/div</b> changes in a 1‑2‑5 sequence (… 0.1, 0.2, 0.5, 1, 2, 5 V/div …). Choose the smallest setting that still keeps the whole waveform on screen. A trace 5 to 7 divisions high gives the best resolution: with an 8‑bit ADC, a trace only one division high is drawn with about 32 levels, so it looks stepped and readings are poor.</p>
+   <p data-i18n="v_p2"><b>Position</b> moves the trace up or down. The small numbered arrow on the left edge of the screen shows where 0 V of that channel is. Always check it before you read a DC value.</p>
+   <p data-i18n="v_p3"><b>Coupling</b> decides what reaches the amplifier:</p>
+   <ul>
+    <li data-i18n="v_l1"><b>DC</b>: the complete signal, including its average (DC) value. Use it by default.</li>
+    <li data-i18n="v_l2"><b>AC</b>: a series capacitor blocks the DC part, so a small ripple riding on a large DC level can be magnified. Frequencies below about 10 Hz are attenuated too, so do not use AC coupling for slow signals.</li>
+    <li data-i18n="v_l3"><b>GND</b>: the input is disconnected and a flat 0 V line is drawn. Use it to place the reference line.</li>
+   </ul>
+   <button class="try" data-preset="ripple" data-i18n="v_try">Load: ripple on a 2 V DC level</button>
+   <p class="hint" data-i18n="v_hint">With DC coupling the 50 mV ripple is hard to see. Switch CH1 to AC, set Volts/div to 20 mV and move the trigger level near 0 V. Then press GND to see the reference.</p>
+  </div>
+  <figure>
+   <div class="card"><canvas id="vfig" style="aspect-ratio:16/10"></canvas>
+    <div class="wctl"><div><span class="lab" style="color:var(--imut)" data-i18n="v_cl">Coupling in this figure</span><div class="seg c1" id="vseg"><button class="sg" data-vc="DC" aria-pressed="true">DC</button><button class="sg" data-vc="AC" aria-pressed="false">AC</button><button class="sg" data-vc="GND" aria-pressed="false">GND</button></div></div></div>
+   </div>
+   <figcaption data-i18n="v_cap">The same 2 V signal with 50 mV ripple. In DC coupling at 0.5 V/div the ripple is almost flat; in AC coupling the DC part is removed and 20 mV/div magnifies the ripple 25 times.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="horizontal">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="h_h">4. The horizontal system: Time/div, sample rate and record</h2>
+   <p data-i18n="h_p1"><b>Time/div</b> sets how much time the screen shows: the whole window is 10 × Time/div. To see the shape clearly, show two or three periods. To follow slow changes, increase Time/div.</p>
+   <p data-i18n="h_p2">In a DSO the time base also sets the <b>sample rate</b>. With a fixed record of N points per screen,</p>
+   <span class="f" data-i18n="h_f">f<sub>s</sub> = N / (10 × Time/div)&nbsp;&nbsp;&nbsp;&nbsp;e.g. N = 1000, 200 µs/div → f<sub>s</sub> = 500 kSa/s</span>
+   <p data-i18n="h_p3">So a larger Time/div means a lower sample rate, and a fast signal can then be undersampled (Section 10). The simulator prints the current sample rate on the screen.</p>
+   <p data-i18n="h_p4"><b>Horizontal position</b> moves the trigger point across the screen. The samples just before the trigger (pre‑trigger) are also stored, so you can see what happened before an event, which is very useful for faults and impacts.</p>
+   <p data-i18n="h_p5">At very slow settings (here 100 ms/div and above) the scope switches to <b>roll mode</b>: the trace scrolls from right to left like a chart recorder. This is the right mode for slow quantities such as temperature or a pressure drift.</p>
+  </div>
+  <figure>
+   <div class="card"><canvas id="hfig" style="aspect-ratio:16/10"></canvas>
+    <div class="wctl"><label><span class="lab" style="color:var(--imut)"><span data-i18n="h_cl">Time/div</span> <span id="hfv" class="mono"></span></span><input type="range" id="hfs" min="0" max="8" step="1" value="4"></label></div>
+   </div>
+   <figcaption data-i18n="h_cap">A 1 kHz sine at different Time/div settings, with the sample points of a 100‑point record (real scopes store thousands, but the effect is the same). Move the slider: the number of periods on screen changes, and at the slowest settings the samples become too sparse to follow the wave.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="trigger">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="tr_h">5. Triggering: why the picture stands still</h2>
+   <p data-i18n="tr_p1">The screen is redrawn many times per second. If every capture started at a random moment, each new trace would be shifted and the picture would run across the screen or turn into a blur. The <b>trigger</b> fixes this: a capture is placed so that the signal crosses the <b>trigger level</b> in the chosen <b>slope</b> direction exactly at the trigger point. Every capture then starts at the same phase of the waveform and the traces fall on top of each other.</p>
+   <ul>
+    <li data-i18n="tr_l1"><b>Source</b>: which signal is compared (CH1, CH2, an external input or the mains line).</li>
+    <li data-i18n="tr_l2"><b>Level and slope</b>: the voltage and the direction (rising ↗ or falling ↘) of the crossing.</li>
+    <li data-i18n="tr_l3"><b>Auto</b>: if no trigger arrives, the scope captures anyway, so you always see a trace (which may then run). Best for getting started.</li>
+    <li data-i18n="tr_l4"><b>Normal</b>: draws only when a trigger occurs; otherwise the last trace stays. Best for irregular or rare signals.</li>
+    <li data-i18n="tr_l5"><b>Single</b>: captures one event and stops. Used for transients such as an impact or switch bounce.</li>
+   </ul>
+   <p data-i18n="tr_p2">If the trace will not stand still, check three things: the source is the channel you are looking at, the level is inside the signal (around the middle), and the slope is sensible. On noisy signals, a larger trace or noise rejection helps.</p>
+   <button class="try" data-preset="untrig" data-i18n="tr_try">Load: untriggered signal</button>
+   <p class="hint" data-i18n="tr_hint">The trigger level is above the signal, so Auto mode captures at random moments. Drag the trigger level back inside the waveform and the trace locks. Then try Normal mode with the level outside: the screen freezes on the last capture.</p>
+  </div>
+  <figure>
+   <div class="card"><canvas id="trg" style="aspect-ratio:16/11"></canvas>
+    <div class="wctl">
+     <div><span class="lab" style="color:var(--imut)" data-i18n="tw_t">Trigger</span><div class="seg"><button class="sg" id="trgOn" aria-pressed="true">On</button><button class="sg" id="trgOff" aria-pressed="false">Off</button></div></div>
+     <label><span class="lab" style="color:var(--imut)" data-i18n="tw_l">Trigger level</span><input type="range" id="trgL" min="-1.4" max="1.4" step="0.01" value="0.3"></label>
+    </div>
+   </div>
+   <figcaption data-i18n="tr_cap">Top: the incoming signal flows past, with the trigger level as a dashed line and each trigger event marked. Bottom: the last captures drawn on top of each other. Turn the trigger off, or move the level outside the signal, and the display loses its lock.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="measure">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="m_h">6. Measuring amplitude, period and phase</h2>
+   <p data-i18n="m_p1">There are three ways to read a waveform, from basic to automatic:</p>
+   <ol>
+    <li data-i18n="m_l1"><b>Counting divisions.</b> Multiply the number of divisions by the scale. It works on every scope and is always your first check.</li>
+    <li data-i18n="m_l2"><b>Cursors.</b> Two lines you place by hand. Time cursors give Δt and 1/Δt; voltage cursors give ΔV. Good for rise times, delays and the height of one particular peak.</li>
+    <li data-i18n="m_l3"><b>Automatic measurements.</b> The scope calculates Vpp, Vrms, mean, frequency, rise time, duty cycle and more from the stored record. Fast, but only as good as the record: keep the trace large and show at least one full period, preferably several.</li>
+   </ol>
+   <span class="f" data-i18n="m_f">Sine: V<sub>p</sub> = V<sub>pp</sub>/2&nbsp;&nbsp;V<sub>rms</sub> = V<sub>p</sub>/√2 ≈ 0.707 V<sub>p</sub><br>Phase between two channels: φ = 360° × Δt / T<br>Rise time: 10 % → 90 % of the step</span>
+   <p data-i18n="m_p2">Try it with the <b>Two channels, phase shift</b> preset: put time cursors on the zero crossings of CH1 and CH2 to get Δt, read T from the Freq measurement, and compute φ. The generator says 60°: does your answer agree?</p>
+   <button class="try" data-preset="dual" data-i18n="m_try">Load: two channels, phase shift</button>
+  </div>
+  <figure>
+   <div class="card"><canvas id="ex" style="aspect-ratio:10/8"></canvas>
+    <div class="wctl">
+     <label><span class="lab" style="color:var(--imut)" data-i18n="e_vpp">Peak‑to‑peak voltage (V)</span><input id="exV" type="text" inputmode="decimal" style="width:100%;font-size:16px;font-family:inherit;min-height:40px;border-radius:6px;border:1px solid #474d55;background:#14171a;color:#fff;padding:0 8px"></label>
+     <label><span class="lab" style="color:var(--imut)" data-i18n="e_f">Frequency (Hz)</span><input id="exF" type="text" inputmode="decimal" style="width:100%;font-size:16px;font-family:inherit;min-height:40px;border-radius:6px;border:1px solid #474d55;background:#14171a;color:#fff;padding:0 8px"></label>
+    </div>
+    <div class="run"><button class="bt or" id="exC" data-i18n="e_chk">Check</button><button class="bt" id="exN" data-i18n="e_new">New signal</button><button class="bt" id="exS" data-i18n="e_show">Show answer</button></div>
+    <p id="exR" class="note" aria-live="polite" style="min-height:1.6em;color:#fff"></p>
+   </div>
+   <figcaption data-i18n="m_cap">Practice: read the trace using the scale printed at the bottom of the screen, then enter your answers. Answers within ±5 % are accepted.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="xy">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="x_h">7. XY mode and Lissajous figures</h2>
+   <p data-i18n="x_p1">In XY mode the time base is switched off: CH1 moves the beam horizontally and CH2 moves it vertically. Two sine waves then draw a <b>Lissajous figure</b>, which reveals their phase and frequency relationship at a glance.</p>
+   <ul>
+    <li data-i18n="x_l1">Same frequency, in phase: a straight line rising at 45° (for equal scales). 180°: a falling line. 90° with equal amplitudes: a circle. Anything in between: an ellipse.</li>
+    <li data-i18n="x_l2">Phase from the ellipse: <b>sin φ = a / b</b>, where a is the half‑height at which the ellipse crosses the vertical axis and b is its maximum half‑height.</li>
+    <li data-i18n="x_l3">Different frequencies: count the points where the figure touches the edges. f<sub>y</sub> / f<sub>x</sub> = (touch points on a horizontal edge) / (touch points on a vertical edge).</li>
+   </ul>
+   <p data-i18n="x_p2">XY mode is also used for component I‑V curves, the hysteresis of a sensor and comparing a command signal with an actuator response.</p>
+   <button class="try" data-preset="xyphase" data-i18n="x_try">Load on the simulator: 60° in XY mode</button>
+  </div>
+  <figure>
+   <div class="card"><canvas id="lj" style="aspect-ratio:1/1;max-width:460px;margin:0 auto"></canvas>
+    <div class="wctl">
+     <label><span class="lab" style="color:var(--imut)" data-i18n="x_r">Frequency ratio f<sub>y</sub> : f<sub>x</sub></span><select id="ljR"><option value="1,1">1 : 1</option><option value="2,1">2 : 1</option><option value="3,2">3 : 2</option><option value="3,1">3 : 1</option><option value="1,2">1 : 2</option></select></label>
+     <label><span class="lab" style="color:var(--imut)"><span data-i18n="x_ph">Phase φ</span> <span id="ljPv" class="mono"></span></span><input type="range" id="ljP" min="0" max="180" step="1" value="60"></label>
+    </div>
+    <div class="ro" id="ljO"></div>
+   </div>
+   <figcaption data-i18n="x_cap">The dot traces CH2 against CH1. For a 1 : 1 ratio the markers show a and b, and φ is calculated from them.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="probes">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="pr_h">8. Probes, loading and compensation</h2>
+   <p data-i18n="pr_p1">The standard passive probe has a ×1 / ×10 switch. In <b>×10</b> a 9 MΩ resistor in the probe forms a divider with the 1 MΩ scope input: the signal is reduced 10 times, but the circuit now sees about 10 MΩ and only a few pF, so it is disturbed much less and the bandwidth is much higher. In ×1 the bandwidth is often only 6–10 MHz. Use ×10 by default; use ×1 only for very small, slow signals.</p>
+   <p data-i18n="pr_p2">Tell the scope which probe is attached (the Probe setting in the channel menu). If the probe switch and the scope setting do not match, every voltage reading is wrong by a factor of 10.</p>
+   <button class="try" data-preset="mismatch" data-i18n="pr_try">Load: probe setting mismatch</button>
+   <p class="hint" data-i18n="pr_hint">The generator gives 2 V peak, but the scope reads a tenth of that. Find the two settings that disagree and fix them.</p>
+   <p data-i18n="pr_p3"><b>Compensation.</b> A ×10 probe contains an adjustable capacitor that must balance the input capacitance of the scope. Connect the probe to the scope's calibration terminal (usually a 1 kHz square wave) and turn the trimmer until the corners are square. Repeat this whenever you move a probe to another channel or another scope.</p>
+   <p data-i18n="pr_p4"><b>Ground clip.</b> The ground lead of a normal probe is connected to the scope chassis and to mains earth. Connect it only to the circuit's ground. Clipping it to any other point makes a short circuit through the earth wire. For floating or high‑voltage measurements use a differential probe.</p>
+  </div>
+  <figure>
+   <div class="card"><canvas id="pc" style="aspect-ratio:16/10"></canvas>
+    <div class="wctl"><label><span class="lab" style="color:var(--imut)" data-i18n="pc_l">Compensation trimmer</span><input type="range" id="pcK" min="0.45" max="1.7" step="0.005" value="0.7"></label></div>
+    <p id="pcS" class="note" aria-live="polite" style="color:#fff;font-weight:600"></p>
+   </div>
+   <figcaption data-i18n="pc_cap">The 1 kHz calibration square wave as seen through a ×10 probe. Turn the trimmer: too little capacitance rounds the corners, too much adds spikes. Only the correct setting shows the true shape.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="bandwidth">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="bw_h">9. Bandwidth and rise time</h2>
+   <p data-i18n="bw_p1">The vertical amplifier behaves like a low‑pass filter. The <b>bandwidth</b> (BW) is the frequency at which a sine wave is shown 3 dB lower, that is, at only 70.7 % of its true amplitude. Above that the displayed amplitude falls quickly. The scope's own <b>rise time</b> follows from the bandwidth:</p>
+   <span class="f" data-i18n="bw_f">t<sub>r,scope</sub> ≈ 0.35 / BW&nbsp;&nbsp;&nbsp;&nbsp;t<sub>r,displayed</sub> ≈ √(t<sub>r,signal</sub>² + t<sub>r,scope</sub>²)</span>
+   <p data-i18n="bw_p2">Rules of thumb: choose a scope with a bandwidth at least 3 to 5 times the highest frequency in your signal. For a square wave, the shape needs roughly the first five harmonics, so BW ≥ 5 × f. For edges, the scope's rise time should be 3 to 5 times shorter than the edge you want to measure.</p>
+  </div>
+  <figure>
+   <div class="card"><canvas id="bw" style="aspect-ratio:16/10"></canvas>
+    <div class="wctl">
+     <label><span class="lab" style="color:var(--imut)"><span data-i18n="bw_l1">Scope bandwidth</span> <span id="bwBv" class="mono"></span></span><input type="range" id="bwB" min="0" max="2.7" step="0.01" value="2"></label>
+     <label><span class="lab" style="color:var(--imut)"><span data-i18n="bw_l2">Square‑wave frequency</span> <span id="bwFv" class="mono"></span></span><input type="range" id="bwF" min="0" max="2" step="0.01" value="1.3"></label>
+    </div>
+    <div class="ro" id="bwO"></div>
+   </div>
+   <figcaption data-i18n="bw_cap">Dashed: the true square wave. Yellow: what a scope of this bandwidth displays. Lower the bandwidth or raise the frequency and the square wave turns into a rounded, smaller signal.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band les" id="sampling">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="sa_h">10. Sampling and aliasing</h2>
+   <p data-i18n="sa_p1">A DSO knows only its samples. The <b>Nyquist criterion</b> says the sample rate must be more than twice the highest frequency in the signal: f<sub>s</sub> &gt; 2 f<sub>max</sub>. To see a clean shape on screen you need more: at least 5 to 10 samples per period.</p>
+   <p data-i18n="sa_p2">If the rule is broken, the samples line up into a false, slower waveform called an <b>alias</b>:</p>
+   <span class="f" data-i18n="sa_f">f<sub>alias</sub> = | f − k · f<sub>s</sub> |, with k the integer that makes it smallest</span>
+   <p data-i18n="sa_p3">On a real scope this happens when Time/div is too slow for a fast signal. A quick test: change Time/div by one step. A real signal changes on screen in proportion; an alias changes in an unexpected way. Use the fastest Time/div that still shows the event, and check the frequency with a counter or another method.</p>
+   <button class="try" data-preset="alias" data-i18n="sa_try">Load: aliasing trap</button>
+   <p class="hint" data-i18n="sa_hint">The generator is set to 10.1 kHz, but the screen shows a slow 100 Hz wave. Reduce Time/div step by step until the true signal appears.</p>
+  </div>
+  <figure>
+   <div class="card"><canvas id="al" style="aspect-ratio:16/10"></canvas>
+    <div class="wctl">
+     <label><span class="lab" style="color:var(--imut)"><span data-i18n="sa_l1">Signal frequency</span> <span id="alFv" class="mono"></span></span><input type="range" id="alF" min="1" max="30" step="0.1" value="9"></label>
+     <label><span class="lab" style="color:var(--imut)"><span data-i18n="sa_l2">Sample rate</span> <span id="alSv" class="mono"></span></span><input type="range" id="alS" min="2" max="100" step="0.5" value="10"></label>
+    </div>
+    <div class="ro" id="alO"></div>
+   </div>
+   <figcaption data-i18n="sa_cap">Faint line: the real signal. Dots: the samples. Yellow line: what the scope draws by joining the samples. When the sample rate drops below twice the signal frequency, the yellow line becomes an alias.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<style>
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin-top:18px}
+.ac{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);display:flex;flex-direction:column}
+.ac svg{width:100%;height:84px;display:block;margin-bottom:10px;background:#0a110d;border-radius:8px}
+.ac p{color:var(--mut);font-size:15.5px;flex:1}
+</style>
+<section class="band les" id="aero">
+ <div class="wrap">
+  <h2 data-i18n="ae_h">11. Where you will use it in aerospace engineering</h2>
+  <p data-i18n="ae_p">Each example loads a realistic signal on the simulator. Use what you learned to measure the quantity named.</p>
+  <div class="cards">
+   <div class="ac"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 48H20V14H35V48H100V14H115V48H180V14H195V48H200" fill="none" stroke="#f5c400" stroke-width="2"/></svg><h3 data-i18n="ae_1h">Servo PWM signal</h3><p data-i18n="ae_1p">Control‑surface servos on UAVs are driven by pulses repeated at 50 Hz. The pulse width (about 1 to 2 ms, 1.5 ms at neutral) sets the deflection. Measure the width with time cursors or the +Width measurement.</p><button class="try" data-preset="pwm" data-i18n="ae_btn">Load on the scope</button></div>
+   <div class="ac"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path id="hwp" fill="none" stroke="#f5c400" stroke-width="1.6"/></svg><h3 data-i18n="ae_2h">Hot‑wire anemometer</h3><p data-i18n="ae_2p">A constant‑temperature anemometer gives a few volts DC with small, fast fluctuations caused by turbulence. Switch to AC coupling and a small Volts/div to study the fluctuations; their RMS value is related to the turbulence intensity.</p><button class="try" data-preset="hotwire" data-i18n="ae_btn2">Load on the scope</button></div>
+   <div class="ac"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path id="rgp" fill="none" stroke="#f5c400" stroke-width="1.6"/></svg><h3 data-i18n="ae_3h">Accelerometer impact test</h3><p data-i18n="ae_3p">Tapping a wing panel with an instrumented hammer makes a decaying vibration. Use Normal or Single trigger with the level just above the noise. The ring frequency is a natural frequency of the structure; the decay rate gives the damping.</p><button class="try" data-preset="impact" data-i18n="ae_btn3">Load on the scope</button></div>
+   <div class="ac"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 46H8V14H14V46H28V14H34V46H48V14H54V46H68V14H74V46H88V14H94V46H108V14H114V46H128V14H134V46H148V14H154V46H168V14H174V46H188V14H194V46H200" fill="none" stroke="#f5c400" stroke-width="1.6"/></svg><h3 data-i18n="ae_4h">Shaft speed sensor</h3><p data-i18n="ae_4p">A magnetic pick‑up facing a toothed wheel on an engine shaft gives one pulse per tooth. Speed (rpm) = 60 × f / number of teeth. With 60 teeth a 1 kHz signal means 1000 rpm.</p><button class="try" data-preset="tacho" data-i18n="ae_btn4">Load on the scope</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="band les" id="lab">
+ <div class="wrap two">
+  <div>
+   <h2 data-i18n="lb_h">12. Your first measurement in the lab</h2>
+   <ol>
+    <li data-i18n="lb_1">Switch on and press <b>Default setup</b>, so that the last user's settings cannot surprise you.</li>
+    <li data-i18n="lb_2">Set the probe switch to ×10 and the channel's probe setting to ×10.</li>
+    <li data-i18n="lb_3">Compensate the probe on the calibration terminal (Section 8).</li>
+    <li data-i18n="lb_4">Connect the ground clip to circuit ground first, then touch the probe tip to the test point.</li>
+    <li data-i18n="lb_5">Press <b>Autoset</b>, or set Volts/div so that the waveform fills about 6 divisions and Time/div so that 2 to 3 periods are visible.</li>
+    <li data-i18n="lb_6">Set the trigger source to the measured channel, Auto mode, rising slope, level near the middle of the waveform.</li>
+    <li data-i18n="lb_7">Read Vpp and T by counting divisions, then confirm with cursors and automatic measurements.</li>
+    <li data-i18n="lb_8">Write down the settings (Volts/div, Time/div, coupling, probe) with every result. A reading without its settings cannot be checked.</li>
+   </ol>
+  </div>
+  <div>
+   <h3 data-i18n="lb_mh">Common mistakes</h3>
+   <ul>
+    <li data-i18n="lb_m1">Probe at ×10 but the scope set to ×1 (readings 10 times too small), or the reverse.</li>
+    <li data-i18n="lb_m2">AC coupling on a slow or DC signal: the waveform droops or the DC level disappears.</li>
+    <li data-i18n="lb_m3">Trigger source on a channel with no signal, so the display never locks.</li>
+    <li data-i18n="lb_m4">Volts/div so large that the trace is only a few pixels high, giving large reading errors.</li>
+    <li data-i18n="lb_m5">Time/div so slow that a fast signal aliases.</li>
+    <li data-i18n="lb_m6">Ground clip connected to a point that is not ground.</li>
+   </ul>
+   <h3 data-i18n="lb_sh" style="margin-top:1.2em">Safety</h3>
+   <p data-i18n="lb_s">Never exceed the input rating printed beside the BNC connector (typically 300 V CAT II for a 1 MΩ input; a 50 Ω input usually tolerates only about 5 V rms). Never remove the earth connection of the scope to "float" it for mains measurements; use a differential or isolated probe instead.</p>
+  </div>
+ </div>
+</section>
+
+<style>
+.qz{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:16px}
+.q{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.q p{margin:0 0 10px;font-weight:600}
+.q .opts{display:grid;gap:6px}
+.q button{font-size:15.5px;font-family:inherit;text-align:start;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px;cursor:pointer}
+.q button:hover{border-color:var(--ink)}
+.q button.ok{background:#1f7a3a;color:#fff;border-color:#1f7a3a}
+.q button.no{background:#a52a1c;color:#fff;border-color:#a52a1c}
+.q .ex{color:var(--mut);font-size:15px;margin-top:8px}
+.score{font-weight:700;font-size:19px}
+footer{background:var(--inst);color:#b9bec5;font-size:14px}
+</style>
+<section class="band les" id="quiz">
+ <div class="wrap">
+  <div class="trow"><h2 data-i18n="q_h">13. Check yourself</h2><span class="score" id="qs" aria-live="polite"></span></div>
+  <p data-i18n="q_p">Ten questions. Choose an answer to see whether it is right and why.</p>
+  <div class="qz" id="qz"></div>
+  <button class="try" id="qr" data-i18n="q_r" style="margin-top:16px">Start again</button>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap"><p style="margin:0 0 8px"><a href="../../index.html" style="color:#f5c400">← Measurement &amp; Instrumentation Interactive Lab</a></p><p style="margin:0" data-i18n="ft">AEE203 Measurement and Instrumentation · Interactive oscilloscope tutorial. The simulator is a teaching model; all signals are calculated.</p></div></footer>
+
+<script src="scope.js"></script>
+<script src="lessons.js"></script>
+<script src="i18n-tr.js"></script>
+<script src="i18n-fa.js"></script>
+<script src="i18n-ar.js"></script>
+<script src="i18n.js"></script>
+</body>
+</html>
